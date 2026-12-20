@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eaf4ff">
+<title>NESUGOSSI | 乗り過ごし防止</title>
+<style>
+:root {
+  --blue:#1677e8;
+  --blue2:#55b8ff;
+  --navy:#102b4d;
+  --pale:#eaf4ff;
+  --muted:#71849b;
+  --line:#c9dff5;
+  --warn:#c26a00;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; min-height:100vh; color:var(--navy);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  background:
+    radial-gradient(circle at 85% 8%,rgba(91,181,255,.24),transparent 28%),
+    linear-gradient(145deg,#f8fcff,#e8f3ff 55%,#f7fbff);
+}
+.app { width:min(100%,520px); margin:0 auto; padding:22px 18px 34px; }
+header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:24px; }
+.brand { font-size:21px; font-weight:850; letter-spacing:1.5px; color:#1267c8; }
+.brand small { display:block; font-size:10px; letter-spacing:2.5px; color:#7894b3; font-weight:650; margin-top:2px; }
+.status { border:1px solid #b9d9f8; background:#fff9; color:#2878c9; padding:7px 11px; border-radius:30px; font-size:12px; font-weight:700; }
+.card {
+  background:rgba(255,255,255,.82); border:1px solid rgba(173,207,240,.8);
+  border-radius:25px; padding:21px; box-shadow:0 14px 36px rgba(45,104,164,.10);
+  backdrop-filter:blur(12px);
+}
+.eyebrow { color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.08em; }
+.count-row { display:flex; align-items:baseline; gap:8px; margin:7px 0 4px; }
+.count { color:#126ed5; font-size:64px; line-height:1; font-weight:850; letter-spacing:-3px; }
+.count-unit { font-size:19px; font-weight:750; }
+.destination { color:#6d8299; font-size:13px; margin-top:7px; }
+.route-card { margin-top:17px; padding:18px 15px 16px; overflow:hidden; }
+.route-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; }
+.route-head strong { font-size:14px; }
+.route-head span { color:#8193a8; font-size:11px; }
+.track-window {
+  position:relative; height:164px; overflow:hidden; border-radius:18px;
+  background:linear-gradient(180deg,#f5faff,#eaf4ff);
+  border:1px solid #dceafa;
+}
+.track-window:before {
+  content:""; position:absolute; left:0; right:0; top:83px; height:3px;
+  background:linear-gradient(90deg,#b8d9f8,#4a9bea,#b8d9f8);
+}
+.track-window:after {
+  content:""; position:absolute; left:0; right:0; top:91px; height:1px;
+  background:#d0e4f8;
+}
+.train {
+  position:absolute; z-index:4; left:50%; top:38px; transform:translateX(-50%);
+  width:86px; height:55px; display:flex; align-items:center; justify-content:center;
+  color:#1479e8; filter:drop-shadow(0 5px 8px rgba(22,119,232,.22));
+  transition:filter .25s;
+}
+.train svg { width:100%; height:100%; overflow:visible; }
+.station-strip {
+  position:absolute; inset:0; transform-origin:50% 84px;
+  transition:transform .7s cubic-bezier(.2,.8,.2,1);
+}
+.station {
+  position:absolute; top:72px; width:76px; margin-left:-38px;
+  display:flex; flex-direction:column; align-items:center; gap:9px;
+  transition:opacity .55s, transform .7s, filter .7s;
+}
+.dot { width:15px; height:15px; border-radius:50%; background:#fff; border:4px solid #8ebce9; box-shadow:0 0 0 4px rgba(97,166,230,.12); z-index:2; }
+.station.current .dot { width:22px; height:22px; border:5px solid #1479e8; box-shadow:0 0 0 6px rgba(36,137,237,.16); }
+.station.destination .dot { border-color:#1677e8; background:#1677e8; }
+.station-name { font-size:11px; color:#73869b; white-space:nowrap; font-weight:650; }
+.station.current .station-name { color:#126ed5; font-size:13px; font-weight:850; }
+.station.destination .station-name { color:#126ed5; }
+.past { opacity:0; transform:scale(.35) translateX(-18px); filter:blur(2px); pointer-events:none; }
+.track-labels { display:flex; justify-content:space-between; margin-top:12px; font-size:11px; color:#8294a8; }
+.current-info { display:flex; justify-content:space-between; gap:12px; margin-top:16px; }
+.info-box { flex:1; background:#f2f8ff; border:1px solid #e0edfa; border-radius:15px; padding:12px; min-width:0; }
+.info-box span { display:block; color:#8294a8; font-size:10px; margin-bottom:5px; }
+.info-box strong { font-size:15px; overflow-wrap:anywhere; }
+.next-label { color:#1479e8 !important; }
+.alarm-banner {
+  display:none; margin-top:16px; padding:17px; text-align:center; border-radius:18px;
+  color:#126ed5; background:linear-gradient(135deg,#e4f3ff,#fff);
+  border:1px solid #8bc5ff; box-shadow:0 0 22px rgba(31,139,244,.20);
+}
+.alarm-banner strong { display:block; font-size:19px; margin-bottom:4px; }
+.alarm-banner span { font-size:12px; color:#587fa8; }
+.alarm .train { animation:trainPulse 1.15s ease-in-out infinite; }
+.alarm .train svg { filter:drop-shadow(0 0 8px #168cff) drop-shadow(0 0 17px #58bdff); }
+.alarm .alarm-banner { display:block; animation:bannerGlow 1.15s ease-in-out infinite; }
+@keyframes trainPulse {
+  0%,100% { transform:translateX(-50%) scale(1); filter:drop-shadow(0 0 5px #48aaff); }
+  50% { transform:translateX(-50%) scale(1.25); filter:drop-shadow(0 0 13px #168cff) drop-shadow(0 0 23px #70c8ff); }
+}
+@keyframes bannerGlow {
+  0%,100% { box-shadow:0 0 12px rgba(31,139,244,.15); }
+  50% { box-shadow:0 0 28px rgba(31,139,244,.42); }
+}
+.controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+button {
+  border:0; border-radius:15px; padding:15px 12px; font-size:14px; font-weight:800; cursor:pointer;
+  transition:transform .15s,opacity .15s; font-family:inherit;
+}
+button:active { transform:scale(.97); }
+.primary { color:white; background:linear-gradient(135deg,#1686f2,#1765cb); box-shadow:0 8px 18px rgba(22,119,232,.22); }
+.secondary { color:#216db9; background:#e8f3ff; border:1px solid #c9e1fa; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+.note { margin:14px 4px 0; color:#8193a8; font-size:11px; line-height:1.7; text-align:center; }
+/* 到着してもアラーム未停止：赤・高速点滅 */
+.urgent .train-body { fill:url(#bodyRed); stroke:#b01212; }
+.urgent .train-nose { fill:#a31212; }
+.urgent .train { animation:trainPulseRed .5s ease-in-out infinite; }
+.urgent .train svg { filter:drop-shadow(0 0 8px #ff2a2a) drop-shadow(0 0 17px #ff7a6b); }
+.urgent .alarm-banner {
+  color:#c21818; background:linear-gradient(135deg,#ffe6e3,#fff);
+  border-color:#ff8f86; animation:bannerGlowRed .5s ease-in-out infinite;
+}
+.urgent .alarm-banner span { color:#a8574f; }
+.urgent .count { color:#d92020; text-shadow:0 0 14px rgba(255,60,60,.35); }
+.urgent .status { background:#d92020; border-color:#d92020; }
+@keyframes trainPulseRed {
+  0%,100% { transform:translateX(-50%) scale(1); filter:drop-shadow(0 0 5px #ff5a4a); }
+  50% { transform:translateX(-50%) scale(1.3); filter:drop-shadow(0 0 14px #ff1f1f) drop-shadow(0 0 26px #ff7a6b); }
+}
+@keyframes bannerGlowRed {
+  0%,100% { box-shadow:0 0 12px rgba(235,40,40,.2); }
+  50% { box-shadow:0 0 30px rgba(235,40,40,.55); }
+}
+.alarm .count { color:#0879ed; text-shadow:0 0 14px rgba(42,153,255,.35); }
+.alarm .status { color:#fff; background:#1677e8; border-color:#1677e8; }
+
+/* ===== 乗車駅の登録（GPS） ===== */
+.board-card { margin-bottom:17px; }
+.board-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.board-title strong { font-size:15px; }
+.badge { font-size:10px; font-weight:800; padding:4px 8px; border-radius:20px; background:#fff3dc; color:var(--warn); border:1px solid #f3d9a6; }
+.confirmed-box {
+  display:none; margin-bottom:12px; padding:13px 14px; border-radius:16px;
+  background:linear-gradient(135deg,#e4f3ff,#fff); border:1px solid #8bc5ff;
+}
+.confirmed-box span { display:block; font-size:10px; color:#6d8299; margin-bottom:3px; }
+.confirmed-box strong { font-size:19px; color:#126ed5; }
+.gps-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:9px; }
+.loading { display:none; align-items:center; gap:12px; margin-top:12px; padding:14px; border-radius:15px; background:#f2f8ff; border:1px solid #e0edfa; font-size:13px; color:#3a6a9e; font-weight:700; }
+.spinner { width:20px; height:20px; border-radius:50%; border:3px solid #c9e1fa; border-top-color:#1677e8; animation:spin .8s linear infinite; flex:none; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.msg { display:none; margin-top:12px; padding:13px 14px; border-radius:15px; font-size:12.5px; line-height:1.7; }
+.msg.error { background:#fff1ef; border:1px solid #f6c7c0; color:#a23a2b; }
+.msg.warn { background:#fff7e6; border:1px solid #f3d9a6; color:#8a5300; }
+.msg button { margin-top:9px; padding:10px 14px; font-size:13px; }
+.candidates { margin-top:12px; display:none; }
+.candidates h4 { margin:0 0 8px; font-size:12px; color:#6d8299; font-weight:700; }
+.cand {
+  display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left;
+  background:#fff; border:1px solid #d3e5f8; border-radius:15px; padding:12px 14px; margin-bottom:8px; color:var(--navy);
+}
+.cand .nm { font-size:17px; font-weight:850; }
+.cand .sub { font-size:11px; color:#7e92a8; margin-top:3px; font-weight:600; }
+.cand .dist { font-size:12px; color:#1479e8; font-weight:800; white-space:nowrap; }
+.cand.selected { border-color:#1677e8; box-shadow:0 0 0 3px rgba(22,119,232,.14); }
+.manual { margin-top:14px; padding-top:14px; border-top:1px dashed #cfe2f6; }
+.manual label { display:block; font-size:12px; color:#6d8299; font-weight:700; margin-bottom:7px; }
+.manual select {
+  width:100%; padding:13px 12px; font-size:15px; border-radius:14px; border:1px solid #c9e1fa; background:#fff; color:var(--navy);
+  font-family:inherit;
+}
+.fine { margin:10px 2px 0; font-size:10.5px; color:#8a9bb0; line-height:1.7; }
+
+
+.badge.ok { background:#e4f3ff; color:#1267c8; border-color:#b9d9f8; }
+.search-input {
+  width:100%; padding:13px 14px; font-size:15px; border-radius:14px; border:1px solid #c9e1fa; background:#fff;
+  color:var(--navy); font-family:inherit;
+}
+.search-input:focus { outline:2px solid #8bc5ff; outline-offset:1px; }
+.results { margin-top:8px; max-height:300px; overflow-y:auto; }
+.results .cand { margin-bottom:6px; }
+.results .empty { padding:10px 4px; font-size:12px; color:#8a9bb0; }
+.confirmed-box .sub { font-size:11px; color:#6d8299; margin-top:4px; font-weight:600; }
+
+
+.stops-wrap { margin-top:12px; }
+.stops-wrap summary { cursor:pointer; font-size:13px; font-weight:800; color:#1267c8; padding:6px 0; }
+ol.stops { margin:8px 0 0; padding:0; list-style:none; counter-reset:s; }
+ol.stops li { counter-increment:s; display:flex; align-items:center; gap:10px; padding:7px 0; font-size:14px; font-weight:700; border-bottom:1px dashed #dbe9f8; }
+ol.stops li:before { content:counter(s); width:22px; height:22px; border-radius:50%; background:#e8f3ff; color:#1267c8; font-size:11px; display:flex; align-items:center; justify-content:center; flex:none; }
+ol.stops li.first:before, ol.stops li.last:before { background:#1677e8; color:#fff; }
+ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:11px; }
+.route-note { margin:12px 2px 0; font-size:10.5px; color:#8a9bb0; line-height:1.7; }
+.lines-line { display:block; margin-top:6px; font-size:11.5px; color:#6d8299; }
+.clear-btn { margin-top:9px; padding:8px 12px; font-size:12px; }
+#gpsLiveStatus { margin-top:8px; text-align:center; color:#6d8299; }
+.gps-debug { display:none; margin-top:8px; padding:10px 12px; border-radius:12px; background:#f2f7fd; color:#526b84; font-size:11px; line-height:1.7; overflow-wrap:anywhere; }
+.tracking .status { color:#fff; background:#1686f2; border-color:#1686f2; }
+
+
+/* ===== 設定・ミニゲーム ===== */
+.gear { width:38px; height:38px; padding:0; border-radius:50%; font-size:19px; line-height:1; color:#2878c9; background:#fff9; border:1px solid #b9d9f8; }
+.overlay { position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center; background:rgba(16,43,77,.45); padding:16px; }
+.overlay[hidden] { display:none; }
+.game-overlay { z-index:60; align-items:center; }
+.sheet { width:min(100%,480px); max-height:92vh; overflow-y:auto; background:#fff; border-radius:24px; padding:20px; box-shadow:0 20px 50px rgba(16,43,77,.3); }
+.sheet-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+.sheet-head strong { font-size:16px; }
+.sheet-close { padding:9px 14px; font-size:13px; }
+.setting-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 0; border-top:1px solid #e3eefa; }
+.setting-name { font-size:14px; font-weight:800; }
+.setting-desc { font-size:11.5px; color:#7e92a8; line-height:1.6; margin-top:3px; }
+.setting-row select { padding:10px; border-radius:12px; border:1px solid #c9e1fa; font-size:14px; font-family:inherit; color:var(--navy); background:#fff; }
+.switch { appearance:none; -webkit-appearance:none; flex:none; width:52px; height:30px; border-radius:30px; background:#c9d8e8; position:relative; cursor:pointer; transition:background .2s; }
+.switch:before { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:transform .2s; }
+.switch:checked { background:#1677e8; }
+.switch:checked:before { transform:translateX(22px); }
+.switch:focus-visible { outline:3px solid #8bc5ff; outline-offset:2px; }
+.game-help { margin:0 0 10px; font-size:13px; color:#526b84; line-height:1.7; }
+.game-next { text-align:center; font-size:15px; font-weight:800; color:#526b84; margin-bottom:10px; }
+.game-next span { font-size:34px; color:#126ed5; margin-left:4px; }
+.game-grid { display:grid; gap:10px; }
+.game-tile { aspect-ratio:1.25; font-size:30px; font-weight:850; color:#126ed5; background:#e8f3ff; border:2px solid #b9d9f8; border-radius:18px; }
+.game-tile.done { color:#fff; background:#1677e8; border-color:#1677e8; opacity:.35; }
+.game-msg { min-height:22px; margin-top:12px; text-align:center; font-size:14px; font-weight:800; color:#126ed5; }
+.game-msg.bad { color:#c23a2b; }
+.game-grid.shake { animation:shake .35s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+/* ===== ランキング ===== */
+.my-stat { display:flex; gap:14px; align-items:flex-end; justify-content:space-between; padding:14px; border-radius:18px; background:linear-gradient(135deg,#e4f3ff,#fff); border:1px solid #bcdcf9; }
+.my-label { display:block; font-size:11px; color:#6d8299; font-weight:700; margin-bottom:4px; }
+.my-count b { font-size:40px; line-height:1; color:#126ed5; font-weight:850; }
+.my-count { font-size:14px; font-weight:800; }
+.name-box { flex:1; min-width:0; max-width:190px; }
+.rank-h { margin:18px 0 8px; font-size:13px; color:#526b84; font-weight:800; }
+.rank-list { list-style:none; margin:0; padding:0; }
+.rank-row { display:flex; align-items:center; gap:10px; padding:11px 12px; margin-bottom:7px; border:1px solid #d9e8f8; border-radius:15px; background:#fff; }
+.rank-row.me { background:#eaf4ff; border-color:#8bc5ff; }
+.rank-no { width:30px; flex:none; text-align:center; font-size:18px; font-weight:850; color:#126ed5; }
+.rank-name { flex:1; min-width:0; font-size:15px; font-weight:800; overflow-wrap:anywhere; }
+.rank-name small { display:block; font-size:10.5px; color:#8a9bb0; font-weight:600; margin-top:2px; }
+.rank-score { font-size:18px; font-weight:850; color:#126ed5; white-space:nowrap; }
+.rank-score small { font-size:11px; color:#6d8299; margin-left:2px; }
+.rank-del { flex:none; padding:7px 10px; font-size:11px; border-radius:11px; }
+.code-box { font-size:12px; resize:none; word-break:break-all; font-family:ui-monospace,Menlo,monospace; }
+.rank-msg { min-height:20px; margin-top:8px; font-size:12.5px; font-weight:700; color:#126ed5; line-height:1.6; }
+.rank-msg.bad { color:#c23a2b; }
+
+/* ===== よく使うルート ===== */
+.route-item { padding:12px 14px; margin-bottom:8px; border:1px solid #d3e5f8; border-radius:15px; background:#fff; }
+.route-item .nm { font-size:17px; font-weight:850; overflow-wrap:anywhere; }
+.route-item .sub { font-size:11px; color:#7e92a8; margin-top:3px; font-weight:600; }
+.route-actions { display:flex; gap:8px; margin-top:10px; }
+.route-actions button { padding:10px 12px; font-size:13px; border-radius:13px; }
+.route-actions .go { flex:1; }
+.save-route-btn { width:100%; margin-top:10px; }
+
+/* ===== GPS安定度・途切れ警告 ===== */
+.gps-quality { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding:10px 12px; border-radius:14px; background:#f2f8ff; border:1px solid #e0edfa; font-size:12px; color:#526b84; }
+.gq-label { font-weight:700; color:#6d8299; }
+.gq-bars { display:inline-flex; align-items:flex-end; gap:3px; height:16px; }
+.gq-bars i { display:block; width:5px; border-radius:2px; background:#cfdceb; }
+.gq-bars i:nth-child(1) { height:6px; } .gq-bars i:nth-child(2) { height:11px; } .gq-bars i:nth-child(3) { height:16px; }
+.gq-level { font-size:15px; min-width:2.2em; }
+.gq-detail { flex:1 1 100%; font-size:11px; color:#8a9bb0; }
+.gps-quality[data-level="high"] .gq-bars i { background:#1fa855; } .gps-quality[data-level="high"] .gq-level { color:#168a44; }
+.gps-quality[data-level="mid"] .gq-bars i:nth-child(-n+2) { background:#e8a317; } .gps-quality[data-level="mid"] .gq-level { color:#b57800; }
+.gps-quality[data-level="low"] .gq-bars i:nth-child(1) { background:#d9534f; } .gps-quality[data-level="low"] .gq-level { color:#c23a2b; }
+.gps-quality[data-level="wait"] .gq-bars i:nth-child(1) { background:#9bb4cf; }
+.gps-lost { font-weight:700; }
+.gps-lost.show { display:block; animation:lostBlink 1.4s ease-in-out infinite; }
+@keyframes lostBlink { 0%,100% { box-shadow:0 0 0 rgba(232,163,23,0); } 50% { box-shadow:0 0 18px rgba(232,163,23,.55); } }
+
+@media (prefers-reduced-motion:reduce) {
+  *,*:before,*:after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header>
+    <div class="brand">NESUGOSSI<small>YOUR STOPPING PARTNER</small></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="status" id="status">● デモ運転中</div>
+      <button class="gear" id="rankButton" type="button" aria-label="ランキング">🏆</button>
+      <button class="gear" id="settingsButton" type="button" aria-label="設定">⚙</button>
+    </div>
+  </header>
+
+  <!-- 共有用の案内 -->
+  <div class="msg warn" style="display:block;margin:0 0 17px">
+    <strong>これは体験用のWeb版デモです。</strong><br>
+    SafariまたはChromeで開いてください（LINEなどのアプリ内ブラウザでは位置情報が使えないことがあります）。
+    GPS自動追跡は「GPS自動追跡を開始」を押すと始まります。画面を消す・ブラウザを閉じる・別アプリに切り替えると、位置取得や音が止まる場合があります。
+  </div>
+
+  <!-- よく使うルート -->
+  <section class="card board-card" aria-labelledby="savedTitle">
+    <div class="board-title">
+      <strong id="savedTitle">よく使うルート</strong>
+      <span class="badge ok">1タップで開始</span>
+    </div>
+    <div id="routesList"></div>
+    <div class="rank-msg" id="routesMsg" aria-live="polite"></div>
+  </section>
+
+  <!-- 乗車駅の登録 -->
+  <section class="card board-card" aria-labelledby="boardTitle">
+    <div class="board-title">
+      <strong id="boardTitle">乗車駅の登録</strong>
+      <span class="badge ok">京都府の駅データ（OSM）</span>
+    </div>
+
+    <div class="confirmed-box" id="confirmedBox">
+      <span>乗車駅（確定）</span>
+      <strong id="confirmedName">-</strong>
+      <div class="sub" id="confirmedSub"></div>
+    </div>
+
+    <button class="primary gps-btn" id="gpsButton">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
+      <span id="gpsButtonLabel">現在地から乗車駅を探す</span>
+    </button>
+
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      <div class="spinner"></div><span>現在地を取得しています…</span>
+    </div>
+
+    <div class="msg error" id="errorMsg" role="alert"></div>
+    <div class="msg warn" id="warnMsg"></div>
+    <div class="gps-debug" id="gpsDebug" aria-live="polite">位置情報はまだ取得していません。</div>
+
+    <div class="candidates" id="candidates">
+      <h4>近くの駅（タップして選択）</h4>
+      <div id="candList"></div>
+      <button class="primary" id="confirmButton" style="width:100%;margin-top:4px" disabled>この駅で乗車する</button>
+    </div>
+
+    <div class="manual">
+      <label for="stationSearch">GPSを使わず、駅名で探す</label>
+      <input class="search-input" id="stationSearch" type="search" inputmode="search" autocomplete="off"
+             placeholder="駅名の一部を入力（例：山科、やましな）" aria-controls="searchResults">
+      <div class="results" id="searchResults" aria-live="polite"></div>
+    </div>
+
+    <p class="fine">GPSで見つかった駅は「候補」です。乗車駅はあなたが確認して確定します。位置情報はこの画面内での照合にのみ使い、保存・送信はしていません。</p>
+    <p class="fine">駅データ：京都府内の駅（OpenStreetMapの投稿データ）。一部の駅が欠けていたり、路線・事業者の表示が無い駅があります。<br>© OpenStreetMap contributors（ODbL）／ 路線名の一部は国土数値情報（平成19年）由来</p>
+  </section>
+
+  <!-- 降車駅（目的地）の登録 -->
+  <section class="card board-card" aria-labelledby="destTitle">
+    <div class="board-title">
+      <strong id="destTitle">降車駅（目的地）の登録</strong>
+      <span class="badge ok">京都府の駅データ（OSM）</span>
+    </div>
+    <div class="confirmed-box" id="destBox">
+      <span>降車駅（確定）</span>
+      <strong id="destName">-</strong>
+      <div class="sub" id="destSub"></div>
+      <button class="secondary clear-btn" id="destClear" type="button">登録を取り消す</button>
+    </div>
+    <label class="lines-line" for="destSearch" style="margin:0 0 7px;font-weight:700">駅名の一部を入力して探す</label>
+    <input class="search-input" id="destSearch" type="search" inputmode="search" autocomplete="off"
+           placeholder="例：出町柳、でまちやなぎ、嵐山" aria-controls="destResults">
+    <div class="results" id="destResults" aria-live="polite"></div>
+  </section>
+
+  <!-- 路線・進行方向・停車駅 -->
+  <section class="card board-card" aria-labelledby="routeTitle">
+    <div class="board-title"><strong id="routeTitle">路線・進行方向</strong><span class="badge">推定</span></div>
+    <div id="routeBody"></div>
+    <p class="route-note">駅の並びは、駅番号と座標から推定したものです。快速・急行などの通過駅や列車種別は反映していません。データにない駅は途中駅に出ません。乗換には対応していません。</p>
+  </section>
+
+  <section class="card" id="progressCard">
+    <div class="eyebrow">DESTINATION PROGRESS</div>
+    <div class="count-row"><div class="count" id="remaining">4</div><div class="count-unit">駅</div></div>
+    <div class="destination">目的地：<strong id="destinationName">目的地駅</strong></div>
+    <div class="destination" id="routeLineLabel"></div>
+
+    <section class="card route-card">
+      <div class="route-head"><strong>現在のルート</strong><span>右方向へ進行中 →</span></div>
+      <div class="track-window" id="trackWindow">
+        <div class="train" aria-label="右向きの電車">
+          <svg viewBox="0 0 120 70" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="bodyBlue" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#8ed0ff"/><stop offset="1" stop-color="#1677e8"/>
+              </linearGradient>
+              <linearGradient id="bodyRed" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#ff9a8a"/><stop offset="1" stop-color="#e01f1f"/>
+              </linearGradient>
+            </defs>
+            <path class="train-body" d="M12 17 Q12 8 23 8 H83 Q108 8 113 31 L116 49 Q116 56 107 56 H18 Q10 56 10 48 Z" fill="url(#bodyBlue)" stroke="#1266c2" stroke-width="2"/>
+            <path d="M27 16 H48 V34 H22 V22 Q22 16 27 16Z" fill="#eaf7ff" stroke="#3c91dc" stroke-width="1.5"/>
+            <path d="M54 16 H75 V34 H54Z" fill="#eaf7ff" stroke="#3c91dc" stroke-width="1.5"/>
+            <path d="M82 16 H91 Q103 18 107 34 H82Z" fill="#dff3ff" stroke="#3c91dc" stroke-width="1.5"/>
+            <path class="train-nose" d="M91 39 H113 L115 48 Q115 52 109 52 H91Z" fill="#0d5eb7"/>
+            <path d="M12 42 H88" stroke="#d8efff" stroke-width="3"/>
+            <circle cx="31" cy="57" r="6" fill="#173b60"/><circle cx="91" cy="57" r="6" fill="#173b60"/>
+            <circle cx="31" cy="57" r="2.5" fill="#b9dfff"/><circle cx="91" cy="57" r="2.5" fill="#b9dfff"/>
+            <path d="M116 39 L120 43 L116 47" fill="none" stroke="#fff" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="station-strip" id="stationStrip"></div>
+      </div>
+      <div class="track-labels"><span>通過した駅は消えていきます</span><span>目的地 →</span></div>
+    </section>
+
+    <div class="current-info">
+      <div class="info-box"><span>現在の駅</span><strong id="currentName">出発駅</strong></div>
+      <div class="info-box"><span class="next-label">次の駅</span><strong id="nextName">駅A</strong></div>
+    </div>
+
+    <div class="alarm-banner" id="alarmBanner">
+      <strong id="alarmTitle">まもなく目的地です！</strong>
+      <span id="alarmSub">電車が青く光って拡大・縮小を繰り返しています</span>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="nextButton">次の駅へ進む →</button>
+      <button class="secondary" id="resetButton">最初からやり直す</button>
+    </div>
+    <div style="margin-top:12px">
+      <button class="primary" id="trackingButton" style="width:100%">GPS自動追跡を開始</button>
+      <button class="secondary" id="trackingStopButton" style="display:none;width:100%;margin-top:8px">GPS追跡を停止</button>
+      <div class="gps-quality" id="gpsQuality" data-level="none" aria-live="polite">
+        <span class="gq-label">GPS安定度</span>
+        <span class="gq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong class="gq-level" id="gqLevel">−</strong>
+        <span class="gq-detail" id="gqDetail">追跡停止中</span>
+      </div>
+      <div class="msg warn gps-lost" id="gpsLostBanner" role="alert"></div>
+      <div class="fine" id="gpsLiveStatus" aria-live="polite">GPS追跡は停止中です。</div>
+      <div class="fine" id="wakeNote" style="margin-top:2px;text-align:center"></div>
+    </div>
+    <button class="secondary" id="stopAlarm" style="display:none;width:100%;margin-top:10px">アラームを止める</button>
+    <p class="note" id="helper">乗車駅と降車駅を登録すると、その路線の駅で進みます。今は仮の駅のデモです。</p>
+  </section>
+  <p class="note">GPS自動追跡は、登録路線の駅座標と現在地の距離から通過駅を推定します。駅座標・GPS精度・列車の速度により誤判定する可能性があります。実際の列車の停車情報や運行情報とは連携していません。必ず駅の案内・車内放送も確認してください。Web版は画面オフ・バックグラウンドでの動作を保証しません。</p>
+</main>
+
+<!-- 設定 -->
+<div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><strong id="settingsTitle">設定</strong><button class="secondary sheet-close" id="settingsClose" type="button">閉じる</button></div>
+    <label class="setting-row" for="optGame">
+      <div><div class="setting-name">アラーム停止ミニゲーム</div><div class="setting-desc">オンにすると、アラームを止めるときにミニゲームのクリアが必要になります。寝ぼけたまま止めて二度寝するのを防ぎます。</div></div>
+      <input type="checkbox" id="optGame" class="switch">
+    </label>
+    <div class="setting-row" id="rowSize">
+      <div><div class="setting-name">ミニゲームの難しさ</div><div class="setting-desc">数字を小さい順にタップするゲームです。</div></div>
+      <select id="optSize">
+        <option value="4">かんたん（4個）</option>
+        <option value="6">ふつう（6個）</option>
+        <option value="9">むずかしい（9個）</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-name">アラームのタイミング</div><div class="setting-desc" id="alarmModeDesc"></div></div>
+      <select id="optAlarmMode">
+        <option value="stops">駅数で指定</option>
+        <option value="distance">距離で指定</option>
+      </select>
+    </div>
+    <div class="setting-row" id="rowAlarmStops">
+      <div><div class="setting-name">何駅前から鳴らす？</div><div class="setting-desc">区間が短いときは、乗車直後に鳴らないよう自動で調整します。</div></div>
+      <select id="optAlarmStops">
+        <option value="1">1駅前</option>
+        <option value="2">2駅前</option>
+        <option value="3">3駅前</option>
+      </select>
+    </div>
+    <div class="setting-row" id="rowAlarmMeters">
+      <div><div class="setting-name">目的地まで何mで鳴らす？</div><div class="setting-desc">目的地駅までの直線距離です。2駅の直線距離が短い区間では、駅数（1駅前）で判定します。</div></div>
+      <select id="optAlarmMeters">
+        <option value="500">約500m</option>
+        <option value="1000">約1km</option>
+        <option value="2000">約2km</option>
+      </select>
+    </div>
+    <label class="setting-row" for="optLostSound">
+      <div><div class="setting-name">GPSが途切れたら音と振動で知らせる</div><div class="setting-desc">GPSの位置が約40秒以上更新されないと、画面の警告に加えて短い警告音と振動を出します（その後は1分ごと）。アラームが鳴っている間は鳴りません。</div></div>
+      <input type="checkbox" id="optLostSound" class="switch">
+    </label>
+    <label class="setting-row" for="optAwake">
+      <div><div class="setting-name">GPS追跡中は画面を消さない</div><div class="setting-desc">追跡中は画面が自動で暗くなったりロックされたりしないようにします（バッテリーの減りは早くなります）。自分で電源ボタンを押して画面を消した場合は止まります。</div></div>
+      <input type="checkbox" id="optAwake" class="switch">
+    </label>
+    <p class="fine">設定はこのブラウザに保存されます（保存できない環境では、ページを閉じると元に戻ります）。</p>
+  </div>
+</div>
+
+<!-- ランキング -->
+<div class="overlay" id="rankOverlay" role="dialog" aria-modal="true" aria-labelledby="rankTitle" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><strong id="rankTitle">ミニゲーム ランキング</strong><button class="secondary sheet-close" id="rankClose" type="button">閉じる</button></div>
+
+    <div class="my-stat">
+      <div><span class="my-label">あなたのクリア回数</span><div class="my-count"><b id="myClears">0</b> 回</div></div>
+      <div class="name-box">
+        <label for="myName" class="my-label">ニックネーム</label>
+        <input class="search-input" id="myName" type="text" maxlength="12" autocomplete="off" placeholder="例：たろう">
+      </div>
+    </div>
+
+    <h4 class="rank-h">ランキング</h4>
+    <ol class="rank-list" id="rankList"></ol>
+
+    <h4 class="rank-h">友達の記録を追加</h4>
+    <p class="fine" style="margin:0 0 8px">友達から送ってもらった「記録コード」を貼り付けて追加します。</p>
+    <textarea class="search-input code-box" id="friendCode" rows="2" placeholder="NZM1:…" spellcheck="false"></textarea>
+    <button class="primary" id="addFriend" type="button" style="width:100%;margin-top:8px">追加する</button>
+    <div class="rank-msg" id="rankMsg" aria-live="polite"></div>
+
+    <h4 class="rank-h">自分の記録コードを友達に送る</h4>
+    <textarea class="search-input code-box" id="myCode" rows="2" readonly></textarea>
+    <button class="secondary" id="copyCode" type="button" style="width:100%;margin-top:8px">コードをコピー</button>
+
+    <p class="fine">このデモにはサーバーがないため、記録は端末のブラウザに保存され、友達とはコードを送り合って比べます。順位は更新したコードを交換するたびに変わります。記録は自己申告で、不正を防ぐ仕組みはありません。ミニゲームをクリアした回数だけが数えられ、「強制停止」では増えません。</p>
+  </div>
+</div>
+
+<!-- ミニゲーム -->
+<div class="overlay game-overlay" id="gameOverlay" role="dialog" aria-modal="true" aria-labelledby="gameTitle" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><strong id="gameTitle">ミニゲームをクリアしてアラームを止める</strong></div>
+    <p class="game-help">数字を <b>1から順番に</b> タップしてください。間違えると最初からやり直しです。「強制停止」を押すと、ゲームなしでアラームを止められます。</p>
+    <div class="game-next">次は <span id="gameNext">1</span></div>
+    <div class="game-grid" id="gameGrid"></div>
+    <div class="game-msg" id="gameMsg" aria-live="polite"></div>
+    <button class="secondary" id="gameCancel" type="button" style="width:100%;margin-top:10px">強制停止</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   京都府の駅データ（OpenStreetMap。2026-12-18取得）
+   n:駅名 en:英名 kana:読み lat/lng:座標 op:事業者 ln:路線 ref:駅番号
+   ※ 欠けている駅や、事業者・路線が空の駅があります。
+   ※ 座標は駅の代表点（OSMのノード）で、改札や出入口の位置ではありません。
+   ========================================================= */
+const STATIONS = [{"n":"JR三山木","lat":34.79813,"lng":135.78466,"en":"JR Miyamaki","ref":"JR-H22"},{"n":"JR小倉","lat":34.88915,"lng":135.78629,"en":"JR-Ogura","op":"JR西日本","ref":"JR-D10"},{"n":"JR藤森","lat":34.94827,"lng":135.77571,"en":"JR Fujinomori","op":"JR西日本","ln":"奈良線","ref":"JR-D04"},{"n":"嵐山","lat":35.01529,"lng":135.678,"en":"Arashiyama","kana":"あらしやま","op":"京福電気鉄道","ln":"嵐山本線","ref":"A13"},{"n":"嵐山","lat":35.01004,"lng":135.68191,"en":"Arashiyama","kana":"あらしやま","op":"阪急電鉄"},{"n":"有栖川","lat":35.01521,"lng":135.69461,"en":"Arisugawa","kana":"ありすがわ","op":"京福電気鉄道","ref":"A9"},{"n":"稲荷","lat":34.96681,"lng":135.77067,"en":"Inari","kana":"いなり","op":"JR西日本","ln":"奈良線","ref":"JR-D03"},{"n":"石清水八幡宮","lat":34.88463,"lng":135.70007,"en":"Iwashimizu-Hachimangu","kana":"いわしみずはちまんぐう","op":"京阪電気鉄道","ref":"KH26"},{"n":"宇治","lat":34.89458,"lng":135.80633,"en":"Uji","kana":"うじ","op":"京阪電気鉄道","ln":"宇治線","ref":"KH77"},{"n":"太秦","lat":35.017,"lng":135.70109,"en":"Uzumasa","kana":"うずまさ","ln":"山陰線"},{"n":"太秦広隆寺","lat":35.01343,"lng":135.70832,"en":"Uzumasa-Koryuji","kana":"うずまさこうりゅうじ","op":"京福電気鉄道","ref":"A7"},{"n":"宇多野","lat":35.02716,"lng":135.71009,"en":"Utano","kana":"うたの","ln":"北野線"},{"n":"馬堀","lat":35.01069,"lng":135.60223,"en":"Umahori","kana":"うまほり","ln":"山陰線"},{"n":"梅小路京都西","lat":34.98865,"lng":135.74319,"en":"Umekoji-Kyotonishi","kana":"うめこうじきょうとにし","op":"JR西日本","ref":"JR-F02"},{"n":"円町","lat":35.01818,"lng":135.73035,"en":"Emmachi","kana":"えんまち","ln":"山陰線"},{"n":"黄檗","lat":34.91271,"lng":135.80366,"en":"Obaku","kana":"おうばく","op":"JR西日本","ln":"奈良線","ref":"JR-D08"},{"n":"黄檗","lat":34.91419,"lng":135.80286,"en":"Obaku","kana":"おうばく","op":"京阪電気鉄道","ln":"宇治線","ref":"KH75"},{"n":"大山崎","lat":34.89144,"lng":135.68162,"en":"Oyamazaki","kana":"おおやまざき","ln":"京都線","ref":"HK75"},{"n":"御室仁和寺","lat":35.02645,"lng":135.71396,"en":"Omuro-Ninnaji","kana":"おむろにんなじ","ln":"北野線"},{"n":"蚕ノ社","lat":35.01191,"lng":135.713,"en":"Kaikonoyashiro","kana":"かいこのやしろ","op":"京福電気鉄道","ref":"A6"},{"n":"帷子ノ辻","lat":35.01525,"lng":135.7004,"en":"Katabiranotsuji","kana":"かたびらのつじ","op":"京福電気鉄道","ln":"北野線","ref":"A8"},{"n":"桂","lat":34.97943,"lng":135.70326,"en":"Katsura","kana":"かつら","op":"阪急電鉄","ln":"京都線","ref":"HK81"},{"n":"桂川","lat":34.96454,"lng":135.71041,"en":"Katsuragawa","kana":"かつらがわ","ref":"JR-A33"},{"n":"かぶと山","lat":35.6068,"lng":134.91975,"en":"Kabutoyama","ref":"T23"},{"n":"上桂","lat":34.9903,"lng":135.69593,"en":"Kamikatsura","kana":"かみかつら","op":"阪急電鉄","ln":"嵐山線"},{"n":"上鳥羽口","lat":34.9655,"lng":135.75241,"en":"Kamitobaguchi","kana":"かみとばぐち","op":"近鉄","ln":"京都線","ref":"B04"},{"n":"烏丸御池","lat":35.01082,"lng":135.75965,"en":"Karasuma Oike","kana":"からすまおいけ","op":"京都市営地下鉄","ref":"T13;K08"},{"n":"京都","lat":34.98535,"lng":135.75877,"en":"Kyoto","kana":"きょうと"},{"n":"京都","lat":34.98461,"lng":135.75843,"en":"Kyoto","kana":"きょうと","op":"JR東海","ln":"東海道新幹線"},{"n":"京都","lat":34.98619,"lng":135.76006,"en":"Kyōto","kana":"きょうと","op":"京都市営地下鉄","ref":"K11"},{"n":"京都河原町","lat":35.00376,"lng":135.76961,"en":"Kyoto Kawaramachi","kana":"きょうと かわらまち","ref":"HK86"},{"n":"清水五条","lat":34.99561,"lng":135.76845,"en":"Kiyomizu-gojo","kana":"きよみずごじょう","ref":"KH38"},{"n":"祇園四条","lat":35.00323,"lng":135.77193,"en":"Gion-shijo","kana":"ぎおんしじょう","ref":"KH39"},{"n":"くいな橋","lat":34.96228,"lng":135.75705,"en":"Kuinabashi","op":"京都市営地下鉄","ln":"烏丸線","ref":"K14"},{"n":"鞍馬","lat":35.1129,"lng":135.77227,"en":"Kurama","kana":"くらま","op":"叡山電鉄","ln":"鞍馬線"},{"n":"車折神社","lat":35.01675,"lng":135.68903,"en":"Kurumazaki-jinja","kana":"くるまざきじんじゃ","op":"京福電気鉄道","ref":"A10"},{"n":"京阪山科","lat":34.99206,"lng":135.81663,"en":"Keihan-Yamashina","kana":"けいはんやましな","op":"京阪電気鉄道","ln":"京津線"},{"n":"ケーブル八幡宮口","lat":34.88449,"lng":135.69947,"en":"Cable-Hachimangu-guchi","kana":"けーぶるはちまんぐうぐち","op":"京阪電気鉄道","ln":"鋼索線","ref":"KH80"},{"n":"ケーブル比叡","lat":35.06422,"lng":135.82236,"en":"Cable Hiei","kana":"けーぶるひえい","op":"京福電気鉄道","ln":"鋼索線"},{"n":"木幡","lat":34.92493,"lng":135.79897,"en":"Kohata","kana":"こはた","op":"JR西日本","ln":"奈良線","ref":"JR-D07"},{"n":"西院","lat":35.00362,"lng":135.73359,"en":"Sai","kana":"さい","op":"京福電気鉄道","ref":"A2"},{"n":"西院","lat":35.00357,"lng":135.73177,"en":"Saiin","kana":"さいいん","op":"阪急電鉄","ln":"京都線","ref":"HK83"},{"n":"嵯峨嵐山","lat":35.01878,"lng":135.68141,"en":"Saga-Arashiyama","kana":"さがあらしやま","op":"JR西日本","ln":"山陰線"},{"n":"撮影所前","lat":35.01583,"lng":135.70291,"en":"Satsueisho-mae","kana":"さつえいしょまえ","op":"京福電気鉄道","ln":"北野線"},{"n":"四条大宮","lat":35.00325,"lng":135.74849,"en":"Shijo-Omiya","kana":"しじょうおおみや","op":"京福電気鉄道","ln":"嵐山本線","ref":"A1"},{"n":"七条","lat":34.98907,"lng":135.76791,"en":"Shichijō","kana":"しちじょう","ref":"KH37"},{"n":"神宮丸太町","lat":35.01867,"lng":135.77224,"en":"Jingu-marutamachi","kana":"じんぐうまるたまち","ln":"鴨東線","ref":"KH41"},{"n":"墨染","lat":34.94803,"lng":135.76902,"en":"Sumizome","kana":"すみぞめ","op":"京阪電気鉄道","ln":"線","ref":"KH31"},{"n":"丹波口","lat":34.9957,"lng":135.74239,"en":"Tambaguchi","kana":"たんばぐち","op":"JR西日本","ln":"山陰線"},{"n":"丹波橋","lat":34.93891,"lng":135.7654,"en":"Tambabashi","kana":"たんばばし","op":"京阪電気鉄道","ln":"本線","ref":"KH30"},{"n":"中書島","lat":34.92672,"lng":135.76017,"en":"Chushojima","kana":"ちゅうしょじま","op":"京阪電気鉄道","ln":"本線","ref":"KH28"},{"n":"月ケ瀬口","lat":34.76278,"lng":136.02369,"en":"Tsukigase guchi","kana":"つきがせぐち","ln":"関西線"},{"n":"出町柳","lat":35.0305,"lng":135.77324,"en":"Demachiyanagi","kana":"でまちやなぎ","op":"叡山電鉄","ln":"叡山本線"},{"n":"出町柳","lat":35.03027,"lng":135.77268,"en":"Demachiyanagi","kana":"でまちやなぎ","op":"京阪電気鉄道","ln":"鴨東線","ref":"KH42"},{"n":"等持院・立命館大学衣笠キャンパス前","lat":35.02784,"lng":135.72391,"en":"Tōjiin・Ritsumeikan University","kana":"とうじいん","ln":"北野線"},{"n":"東福寺","lat":34.98099,"lng":135.76994,"en":"Tofukuji","kana":"とうふくじ","op":"JR西日本","ln":"奈良線","ref":"JR-D02"},{"n":"東福寺","lat":34.98126,"lng":135.77002,"en":"Tofukuji","kana":"とうふくじ","op":"京阪電気鉄道","ln":"本線","ref":"KH36"},{"n":"常盤","lat":35.0206,"lng":135.70489,"en":"Tokiwa","kana":"ときわ","ln":"北野線"},{"n":"長岡京","lat":34.9235,"lng":135.7008,"en":"Nagaokakyō","kana":"ながおかきょう","op":"JR西日本","ln":"東海道線","ref":"JR-A35"},{"n":"長岡天神","lat":34.92536,"lng":135.69271,"en":"Nagaoka-tenjin","kana":"ながおかてんじん","op":"阪急電鉄","ln":"京都線","ref":"HK77"},{"n":"鳴滝","lat":35.0236,"lng":135.70579,"en":"Narutaki","kana":"なるたき","ln":"北野線"},{"n":"西大路","lat":34.98114,"lng":135.7321,"en":"Nishiōji","kana":"にしおおじ","ref":"JR-A32"},{"n":"西大路三条","lat":35.00837,"lng":135.73166,"en":"Nishioji-Sanjo","kana":"にしおおじさんじょう","op":"京福電気鉄道","ln":"嵐山本線","ref":"A3"},{"n":"西京極","lat":34.99248,"lng":135.71837,"en":"Nishikyogoku","kana":"にしきょうごく","op":"阪急電鉄","ln":"京都線","ref":"HK82"},{"n":"西向日","lat":34.94052,"lng":135.70322,"en":"Nishi-muko","kana":"にしむこう","ln":"京都線","ref":"HK78"},{"n":"二条","lat":35.01103,"lng":135.74173,"en":"Nijo","kana":"にじょう"},{"n":"二条","lat":35.01194,"lng":135.74158,"en":"Nijo","kana":"にじょう","op":"京都市営地下鉄","ref":"T15"},{"n":"花園","lat":35.01859,"lng":135.71771,"en":"Hanazono","kana":"はなぞの","ln":"山陰線"},{"n":"東舞鶴","lat":35.46863,"lng":135.39483,"en":"Higashi-Maizuru","kana":"ひがしまいづる","ln":"舞鶴線・小浜線"},{"n":"東向日","lat":34.95359,"lng":135.70473,"en":"Higashi-muko","kana":"ひがしむこう","op":"阪急電鉄","ln":"京都線","ref":"HK79"},{"n":"藤森","lat":34.95681,"lng":135.77021,"en":"Fujinomori","kana":"ふじのもり","op":"京阪電気鉄道","ln":"京阪本線","ref":"KH32"},{"n":"保津峡","lat":35.02307,"lng":135.64015,"en":"Hozukyo","kana":"ほずきょう","op":"JR西日本","ln":"山陰線","ref":"JR-E09"},{"n":"松尾大社","lat":35.00032,"lng":135.68824,"en":"Matsuo-taisha","kana":"まつおたいしゃ","op":"阪急電鉄","ln":"嵐山線"},{"n":"丸太町","lat":35.01629,"lng":135.75955,"en":"Marutamachi","kana":"まるたまち","op":"京都市営地下鉄","ref":"K07"},{"n":"御陵","lat":34.99606,"lng":135.80177,"en":"Misasagi","kana":"みささぎ","op":"京都市営地下鉄","ref":"T08"},{"n":"妙心寺","lat":35.02647,"lng":135.71816,"en":"Myoshinji","kana":"みょうしんじ","ln":"北野線"},{"n":"向日町","lat":34.95486,"lng":135.70983,"en":"Mukomachi","kana":"むこうまち","ref":"JR-A34"},{"n":"山家","lat":35.29425,"lng":135.31948,"en":"Yamaga","kana":"やまが","ln":"山陰線"},{"n":"山崎","lat":34.89247,"lng":135.67978,"en":"Yamazaki","kana":"やまざき","ref":"JR-A36"},{"n":"山科","lat":34.99264,"lng":135.81724,"en":"Yamashina","kana":"やましな","op":"JR西日本","ln":"東海道線","ref":"JR-A30;JR-B30"},{"n":"山ノ内","lat":35.00832,"lng":135.72315,"en":"Yamanouchi","kana":"やまのうち","op":"京福電気鉄道","ln":"嵐山本線","ref":"A4"},{"n":"淀","lat":34.90651,"lng":135.72118,"en":"Yodo","kana":"よど","op":"京阪電気鉄道","ln":"本線","ref":"KH27"},{"n":"洛西口","lat":34.9638,"lng":135.70319,"en":"Rakusaiguchi","kana":"らくさいぐち","op":"阪急電鉄","ln":"京都線","ref":"HK80"},{"n":"嵐電嵯峨","lat":35.01645,"lng":135.68144,"en":"Randen-Saga","kana":"らんでんさが","op":"京福電気鉄道","ln":"嵐山本線","ref":"A12"},{"n":"龍谷大前深草","lat":34.96436,"lng":135.7701,"en":"Ryukokudai-mae-Fukakusa","kana":"りゅうこくだいまえふかくさ","op":"京阪電気鉄道","ln":"線","ref":"KH33"},{"n":"龍安寺","lat":35.02789,"lng":135.72119,"en":"Ryōanji","kana":"りょうあんじ","ln":"北野線"},{"n":"鹿王院","lat":35.01699,"lng":135.68568,"en":"Rokuoin","kana":"ろくおういん","op":"京福電気鉄道","ln":"嵐山本線","ref":"A11"},{"n":"傘松","lat":35.58649,"lng":135.1959,"en":"Kasamatsu","kana":"カサマツ","op":"丹後海陸交通"},{"n":"ケーブル八瀬","lat":35.06692,"lng":135.80866,"en":"Cable Yase","ln":"鋼索線"},{"n":"トロッコ嵐山","lat":35.01714,"lng":135.67024,"en":"Torokko Arashiyama Station"},{"n":"トロッコ嵯峨","lat":35.01859,"lng":135.68071,"en":"Torokko Saga","op":"嵯峨野観光鉄道"},{"n":"府中","lat":35.58325,"lng":135.19529,"en":"Fuchū","kana":"フチュウ","op":"丹後海陸交通"},{"n":"一乗寺","lat":35.04421,"lng":135.78742,"en":"Ichijoji","op":"叡山電鉄","ln":"叡山本線","ref":"E04"},{"n":"三宅八幡","lat":35.06244,"lng":135.79619,"en":"Miyake-Hachiman","op":"叡山電鉄","ln":"叡山本線","ref":"E07"},{"n":"三室戸","lat":34.89886,"lng":135.80634,"en":"Mimurodo","op":"京阪電気鉄道","ln":"宇治線","ref":"KH76"},{"n":"三山木","lat":34.79818,"lng":135.78605,"en":"Miyamaki","ln":"京都線","ref":"B18"},{"n":"三条","lat":35.00902,"lng":135.77233,"en":"Sanjo","ref":"KH40"},{"n":"三条京阪","lat":35.00929,"lng":135.77398,"en":"Sanjo Keihan","op":"京都市営地下鉄","ref":"T11"},{"n":"上夜久野","lat":35.34174,"lng":134.93131,"en":"Kami-Yakuno","ln":"山陰線"},{"n":"上川口","lat":35.3295,"lng":135.0731,"en":"Kamikawaguchi","ln":"山陰線"},{"n":"上狛","lat":34.75043,"lng":135.82124,"en":"Kamikoma","op":"JR西日本","ref":"JR-D18"},{"n":"下夜久野","lat":35.31992,"lng":134.9985,"en":"Shimo-Yakuno","ln":"山陰線"},{"n":"下天津","lat":35.35922,"lng":135.11155,"en":"Shimo-Amazu","op":"京都丹後鉄道","ln":"宮福線"},{"n":"下山","lat":35.21247,"lng":135.4225,"en":"Shimoyama","ln":"山陰線"},{"n":"下狛","lat":34.78059,"lng":135.78846,"en":"Shimokoma","ref":"JR-H21"},{"n":"与謝野町","lat":35.54333,"lng":135.12628,"en":"Yosano","op":"京都丹後鉄道","ref":"T17"},{"n":"並河","lat":35.03227,"lng":135.55507,"en":"Namikawa","op":"JR西日本","ln":"山陰線"},{"n":"丹後由良","lat":35.51588,"lng":135.27941,"en":"Tango-Yura","ref":"M12"},{"n":"丹後神崎","lat":35.50676,"lng":135.29359,"en":"Tango-Kanzaki","ref":"M11"},{"n":"久津川","lat":34.8649,"lng":135.7748,"en":"Kutsukawa","ln":"京都線","ref":"B13"},{"n":"久美浜","lat":35.60234,"lng":134.89496,"en":"Kumihama","ln":"宮津線","ref":"T24"},{"n":"九条","lat":34.97917,"lng":135.75972,"en":"Kujo","op":"京都市営地下鉄","ln":"烏丸線","ref":"K12"},{"n":"亀岡","lat":35.01675,"lng":135.58247,"en":"Kameoka","ln":"山陰線"},{"n":"二ノ瀬","lat":35.09785,"lng":135.76301,"en":"Ninose","op":"叡山電鉄","ln":"鞍馬線"},{"n":"二俣","lat":35.41313,"lng":135.15454,"en":"Futamata","op":"京都丹後鉄道","ln":"宮福線"},{"n":"二条城前","lat":35.01189,"lng":135.75028,"en":"Nijojo-mae","op":"京都市営地下鉄","ref":"T14"},{"n":"二軒茶屋","lat":35.07783,"lng":135.76589,"en":"Nikenchaya","op":"叡山電鉄","ln":"鞍馬線"},{"n":"五条","lat":34.99494,"lng":135.75971,"en":"Gojō","op":"京都市営地下鉄","ref":"K10"},{"n":"京丹後大宮","lat":35.57933,"lng":135.09412,"en":"Kyōtango-Ōmiya","op":"京都丹後鉄道","ref":"T18"},{"n":"京田辺","lat":34.82082,"lng":135.7687,"en":"Kyōtanabe","ln":"片町線","ref":"JR-H24"},{"n":"京都","lat":34.98474,"lng":135.75766,"en":"Kyoto","op":"近鉄","ln":"京都線","ref":"B01"},{"n":"京都市役所前","lat":35.0109,"lng":135.76887,"en":"Kyoto Shiyakusho-mae","op":"京都市営地下鉄","ref":"T12"},{"n":"京都精華大前","lat":35.07311,"lng":135.76889,"en":"Kyoto Seikadai-mae","op":"叡山電鉄","ln":"鞍馬線"},{"n":"今出川","lat":35.02939,"lng":135.75937,"en":"Imadegawa","op":"京都市営地下鉄","ref":"K06"},{"n":"伊勢田","lat":34.88187,"lng":135.7789,"en":"Iseda","ln":"京都線","ref":"B11"},{"n":"伏見","lat":34.94605,"lng":135.76144,"en":"Fushimi","ln":"京都線","ref":"B06"},{"n":"伏見桃山","lat":34.93281,"lng":135.76437,"en":"Fushimi-momoyama","ref":"KH29"},{"n":"伏見稲荷","lat":34.96889,"lng":135.76926,"en":"Fushimi-Inari","ln":"本線","ref":"KH34"},{"n":"修学院","lat":35.05025,"lng":135.79041,"en":"Shugakuin","op":"叡山電鉄","ln":"叡山本線","ref":"E05"},{"n":"元田中","lat":35.03484,"lng":135.78069,"en":"Mototanaka","op":"叡山電鉄","ln":"叡山本線","ref":"E02"},{"n":"八幡前","lat":35.06644,"lng":135.79239,"en":"Hachiman-mae","ln":"鞍馬線","ref":"E09"},{"n":"八木","lat":35.06906,"lng":135.53187,"en":"Yagi","op":"JR西日本","ln":"山陰線"},{"n":"八瀬比叡山口","lat":35.06522,"lng":135.80849,"en":"Yase-Hieizanguchi","op":"叡山電鉄","ln":"叡山本線"},{"n":"公庄","lat":35.37189,"lng":135.12929,"en":"Gujō","op":"京都丹後鉄道","ln":"宮福線"},{"n":"六地蔵","lat":34.93322,"lng":135.79656,"en":"Rokujizo","op":"JR西日本","ln":"奈良線","ref":"JR-D06"},{"n":"六地蔵","lat":34.93195,"lng":135.79334,"en":"Rokujizo","op":"京阪電気鉄道","ln":"宇治線","ref":"KH73"},{"n":"六地蔵","lat":34.93357,"lng":135.79631,"en":"Rokujizo","op":"京都市営地下鉄","ln":"東西線","ref":"T01"},{"n":"加茂","lat":34.75272,"lng":135.86985,"en":"Kamo","op":"JR西日本","ln":"関西線","ref":"JR-Q39"},{"n":"北大路","lat":35.04457,"lng":135.75871,"en":"Kitaoji","op":"京都市営地下鉄","ref":"K04"},{"n":"北山","lat":35.05124,"lng":135.76521,"en":"Kitayama","op":"京都市営地下鉄","ref":"K03"},{"n":"北野白梅町","lat":35.02742,"lng":135.73087,"en":"Kitano-Hakubaichō","op":"京福電気鉄道","ln":"北野線","ref":"B9"},{"n":"十条","lat":34.97373,"lng":135.75243,"en":"Jujo","ref":"B03"},{"n":"十条","lat":34.97258,"lng":135.75972,"en":"Jujo","op":"京都市営地下鉄","ref":"K13"},{"n":"千代川","lat":35.04856,"lng":135.54835,"en":"Chiyokawa","op":"JR西日本","ln":"山陰線"},{"n":"吉富","lat":35.09207,"lng":135.49847,"en":"Yoshitomi","ln":"山陰線"},{"n":"同志社前","lat":34.80567,"lng":135.77816,"en":"Dōshishamae","ref":"JR-H23"},{"n":"向島","lat":34.91495,"lng":135.76951,"en":"Mukaijima","ln":"京都線","ref":"B09"},{"n":"和知","lat":35.26116,"lng":135.39883,"en":"Wachi","ln":"山陰線"},{"n":"喜多","lat":35.50948,"lng":135.18758,"en":"Kita","op":"京都丹後鉄道"},{"n":"四宮","lat":34.99187,"lng":135.82391,"en":"Shinomiya","op":"京阪電気鉄道","ln":"大津線"},{"n":"四所","lat":35.4463,"lng":135.29027,"en":"Shisho","ref":"M9"},{"n":"四条","lat":35.00247,"lng":135.75965,"en":"Shijō","op":"京都市営地下鉄","ref":"K09"},{"n":"国際会館","lat":35.06291,"lng":135.78517,"en":"Kokusaikaikan","op":"京都市営地下鉄","ref":"K01"},{"n":"園部","lat":35.10249,"lng":135.48314,"en":"Sonobe","ln":"山陰線"},{"n":"城陽","lat":34.85607,"lng":135.78081,"en":"Jōyō","op":"JR西日本","ref":"JR-D12"},{"n":"夕日ヶ浦木津温泉","lat":35.64999,"lng":134.97245,"en":"Yūhigaura-Kitsu-onsen"},{"n":"大久保","lat":34.87466,"lng":135.77703,"en":"Ōkubo","op":"近鉄","ln":"京都線","ref":"B12"},{"n":"大住","lat":34.83079,"lng":135.74955,"en":"Ōsumi","ln":"片町線","ref":"JR-H25"},{"n":"大宮","lat":35.00364,"lng":135.74859,"en":"Omiya","op":"阪急電鉄","ln":"京都線","ref":"HK84"},{"n":"大江","lat":35.38878,"lng":135.14754,"en":"Ōe","op":"京都丹後鉄道","ln":"宮福線"},{"n":"大江山口内宮","lat":35.43209,"lng":135.15826,"en":"Ōeyamaguchi-naiku","op":"京都丹後鉄道"},{"n":"大江高校前","lat":35.39556,"lng":135.15263,"en":"Ōe-Kōkōmae","op":"京都丹後鉄道","ln":"宮福線"},{"n":"大河原","lat":34.77168,"lng":135.98766,"en":"Okawara","ln":"関西線"},{"n":"天橋立","lat":35.55758,"lng":135.18243,"en":"Amanohashidate","ref":"T15"},{"n":"太秦天神川","lat":35.01081,"lng":135.71563,"en":"Uzumasa-Tenjingawa","op":"京都市営地下鉄","ref":"T17"},{"n":"宇治","lat":34.89041,"lng":135.80071,"en":"Uji","op":"JR西日本","ln":"奈良線","ref":"JR-D09"},{"n":"安栖里","lat":35.2661,"lng":135.38496,"en":"Aseri","ln":"山陰線"},{"n":"宝ヶ池","lat":35.05818,"lng":135.79234,"en":"Takaragaike","op":"叡山電鉄","ln":"叡山本線","ref":"E06"},{"n":"宮村","lat":35.52333,"lng":135.1921,"en":"Miyamura","op":"京都丹後鉄道"},{"n":"宮津","lat":35.53422,"lng":135.19977,"en":"Miyazu","op":"京都丹後鉄道","ref":"14"},{"n":"富野荘","lat":34.8402,"lng":135.77292,"en":"Tonoshō","ln":"京都線","ref":"B15"},{"n":"寺田","lat":34.85325,"lng":135.77205,"en":"Terada","ln":"京都線","ref":"B14"},{"n":"小倉","lat":34.8928,"lng":135.78182,"en":"Ogura","ln":"京都線","ref":"B10"},{"n":"小天橋","lat":35.63057,"lng":134.9288,"en":"Shōtenkyō","ref":"T22"},{"n":"小野","lat":34.96114,"lng":135.81269,"en":"Ono","op":"京都市営地下鉄","ref":"T04"},{"n":"山城多賀","lat":34.81738,"lng":135.8063,"en":"Yamashiro-Taga","op":"JR西日本","ref":"JR-D15"},{"n":"山城青谷","lat":34.82802,"lng":135.80023,"en":"Yamashiro-Aodani","op":"JR西日本","ref":"JR-D14"},{"n":"山田川","lat":34.7374,"lng":135.79365,"en":"Yamadagawa","ln":"京都線","ref":"B23"},{"n":"山科","lat":34.99112,"lng":135.81731,"en":"Yamashina","op":"京都市営地下鉄","ln":"東西線"},{"n":"岩倉","lat":35.07123,"lng":135.78659,"en":"Iwakura","op":"叡山電鉄","ln":"鞍馬線"},{"n":"岩滝口","lat":35.5504,"lng":135.15114,"en":"Iwatakiguchi","ref":"T16"},{"n":"峰山","lat":35.6257,"lng":135.07222,"en":"Mineyama","ref":"T19"},{"n":"嵐電天神川","lat":35.01024,"lng":135.71506,"en":"Randen-Tenjingawa","op":"京福電気鉄道","ln":"嵐山本線","ref":"A5"},{"n":"市原","lat":35.08832,"lng":135.76308,"en":"Ichihara","op":"叡山電鉄","ln":"鞍馬線"},{"n":"新田","lat":34.87407,"lng":135.78066,"en":"Shinden","op":"JR西日本","ref":"JR-D11"},{"n":"新田辺","lat":34.8209,"lng":135.77292,"en":"Shin-Tanabe","ln":"京都線","ref":"B16"},{"n":"新祝園","lat":34.76031,"lng":135.79271,"en":"Shin-Hōsono","ln":"京都線","ref":"B21"},{"n":"日吉","lat":35.16233,"lng":135.50345,"en":"Hiyoshi","ln":"山陰線"},{"n":"木幡","lat":34.92601,"lng":135.79607,"en":"Kowata","op":"京阪電気鉄道","ln":"宇治線","ref":"KH74"},{"n":"木津","lat":34.73589,"lng":135.82492,"en":"Kizu","ref":"D19;H18;Q38"},{"n":"木津川台","lat":34.74674,"lng":135.79604,"en":"Kizugawadai","ln":"京都線","ref":"B22"},{"n":"木野","lat":35.07109,"lng":135.77643,"en":"Kino","op":"叡山電鉄","ln":"鞍馬線"},{"n":"東寺","lat":34.97985,"lng":135.75258,"en":"Toji","ref":"B02"},{"n":"東山","lat":35.00943,"lng":135.77978,"en":"Higashiyama","op":"京都市営地下鉄","ref":"T10"},{"n":"東野","lat":34.98196,"lng":135.81668,"en":"Higashino","op":"京都市営地下鉄","ref":"T06"},{"n":"東雲","lat":35.4749,"lng":135.28499,"en":"Shinonome","ln":"宮津線","ref":"M10"},{"n":"松ヶ崎","lat":35.05161,"lng":135.77607,"en":"Matsugasaki","op":"京都市営地下鉄","ref":"K02"},{"n":"松井山手","lat":34.83309,"lng":135.72756,"en":"Matsuiyamate","ln":"片町線","ref":"JR-H26"},{"n":"松尾寺","lat":35.486,"lng":135.45107,"en":"Matsuoodera","ln":"小浜線"},{"n":"栗田","lat":35.54379,"lng":135.23528,"en":"Kunda","ref":"M13"},{"n":"桃山","lat":34.93274,"lng":135.77115,"en":"Momoyama","op":"JR西日本","ln":"奈良線","ref":"JR-D05"},{"n":"桃山南口","lat":34.93105,"lng":135.78372,"en":"Momoyama-minamiguchi","op":"京阪電気鉄道","ln":"宇治線","ref":"KH72"},{"n":"桃山御陵前","lat":34.93345,"lng":135.76553,"en":"Momoyamagoryōmae","ln":"京都線","ref":"B08"},{"n":"梅迫","lat":35.34855,"lng":135.3112,"en":"Umezako"},{"n":"棚倉","lat":34.77473,"lng":135.81611,"en":"Tanakura","op":"JR西日本","ref":"JR-D17"},{"n":"椥辻","lat":34.97271,"lng":135.8149,"en":"Nagitsuji","op":"京都市営地下鉄","ref":"T05"},{"n":"橋本","lat":34.88175,"lng":135.68404,"en":"Hashimoto","ref":"KH25"},{"n":"淵垣","lat":35.32822,"lng":135.2945,"en":"Fuchigaki","ln":"舞鶴線"},{"n":"烏丸","lat":35.00369,"lng":135.76045,"en":"Karasuma","ln":"京都線","ref":"HK85"},{"n":"牧","lat":35.33798,"lng":135.10168,"en":"Maki","op":"京都丹後鉄道","ln":"宮福線"},{"n":"狛田","lat":34.7803,"lng":135.7895,"en":"Komada","ln":"京都線","ref":"B20"},{"n":"玉水","lat":34.80026,"lng":135.80703,"en":"Tamamizu","op":"JR西日本","ref":"JR-D16"},{"n":"真倉","lat":35.40701,"lng":135.32603,"en":"Magura","ln":"舞鶴線"},{"n":"石原","lat":35.30113,"lng":135.18074,"en":"Isa","ln":"山陰線"},{"n":"石田","lat":34.94063,"lng":135.80401,"en":"Ishida","op":"京都市営地下鉄","ref":"T02"},{"n":"祝園","lat":34.76007,"lng":135.79205,"en":"Hōsono","ref":"JR-H20"},{"n":"福知山","lat":35.29604,"lng":135.11887,"en":"Fukuchiyama","op":"JR西日本"},{"n":"福知山","lat":35.29605,"lng":135.11883,"en":"Fukuchiyama"},{"n":"福知山","lat":35.29653,"lng":135.11795,"en":"Fukuchiyama","op":"京都丹後鉄道","ln":"宮福線"},{"n":"福知山市民病院口","lat":35.30669,"lng":135.10855,"en":"Fukuchiyama-shimin-byōin-guchi","op":"京都丹後鉄道","ln":"宮福線"},{"n":"立木","lat":35.27423,"lng":135.33747,"en":"Tachiki","ln":"山陰線"},{"n":"竹田","lat":34.95644,"lng":135.75612,"en":"Takeda","op":"京都市営地下鉄","ln":"烏丸線","ref":"K15;B05"},{"n":"笠置","lat":34.75918,"lng":135.93429,"en":"Kasagi","ln":"関西線"},{"n":"網野","lat":35.66736,"lng":135.02544,"en":"Amino","op":"京都丹後鉄道","ln":"宮津線","ref":"T20"},{"n":"綾部","lat":35.30211,"lng":135.25235,"en":"Ayabe","ln":"山陰線"},{"n":"胡麻","lat":35.19537,"lng":135.46826,"en":"Goma","ln":"山陰線"},{"n":"興戸","lat":34.80856,"lng":135.77846,"en":"Kōdo","ln":"京都線","ref":"B17"},{"n":"船岡","lat":35.13369,"lng":135.49201,"en":"Funaoka","op":"JR西日本","ln":"山陰線"},{"n":"茶山・京都芸術大学","lat":35.03826,"lng":135.78453,"en":"Chayama","op":"叡山電鉄","ln":"叡山本線","ref":"E03"},{"n":"荒河かしの木台","lat":35.31888,"lng":135.10566,"en":"Araga-Kashinokidai","op":"京都丹後鉄道","ln":"宮福線"},{"n":"西大路御池","lat":35.01094,"lng":135.73063,"en":"Nishioji-oike","op":"京都市営地下鉄","ref":"T16"},{"n":"西山天王山","lat":34.91319,"lng":135.68858,"en":"Nishiyama-Tennozan","ref":"HK76"},{"n":"西木津","lat":34.73778,"lng":135.80348,"en":"Nishi-Kizu","ref":"JR-H19"},{"n":"西舞鶴","lat":35.44167,"lng":135.33059,"en":"Nishi-Maizuru"},{"n":"観月橋","lat":34.92806,"lng":135.76859,"en":"Kangetsukyo","op":"京阪電気鉄道","ln":"宇治線","ref":"KH71"},{"n":"貴船口","lat":35.10601,"lng":135.76383,"en":"Kibuneguchi","op":"叡山電鉄","ln":"鞍馬線"},{"n":"蹴上","lat":35.0076,"lng":135.79056,"en":"Keage","op":"京都市営地下鉄"},{"n":"辛皮","lat":35.46256,"lng":135.17315,"en":"Karakawa","op":"京都丹後鉄道"},{"n":"近鉄丹波橋","lat":34.93847,"lng":135.76638,"en":"Kintetsu-Tambabashi","ln":"京都線","ref":"B07"},{"n":"近鉄宮津","lat":34.79161,"lng":135.78744,"en":"Kintetsu Miyazu","ln":"京都線","ref":"B19"},{"n":"醍醐","lat":34.95067,"lng":135.81065,"en":"Daigo","op":"京都市営地下鉄","ref":"T03"},{"n":"鍼灸大学前","lat":35.17939,"lng":135.48953,"en":"Shinkyū-Daigaku-mae","ln":"山陰線"},{"n":"長池","lat":34.84242,"lng":135.78985,"en":"Nagaike","op":"JR西日本","ref":"JR-D13"},{"n":"鞍馬口","lat":35.03718,"lng":135.7593,"en":"Kuramaguchi","op":"京都市営地下鉄","ref":"K05"},{"n":"高津","lat":35.30509,"lng":135.2077,"en":"Takatsu","ln":"山陰線"},{"n":"鳥羽街道","lat":34.97349,"lng":135.77004,"en":"Tobakaido","ref":"KH35"}];
+STATIONS.forEach((s, i) => { s.id = i; });   // 路線データはこの番号で駅を指す
+
+/* =========================================================
+   路線データ（駅番号・座標から推定した並び。実際の停車駅順ではありません）
+   name:路線名 op:事業者 st:駅id（STATIONSの添字）の並び
+   ========================================================= */
+const LINES = [{"name":"京阪本線・鴨東線","op":"京阪電気鉄道","st":[206,7,81,50,126,49,47,70,84,127,245,56,45,31,32,96,46,53]},{"name":"京阪宇治線","op":"京阪電気鉄道","st":[234,201,135,188,16,94,8]},{"name":"阪急京都線","op":"阪急電鉄","st":[17,231,59,64,69,82,21,63,41,158,208,30]},{"name":"阪急嵐山線","op":"阪急電鉄","st":[21,24,72,4]},{"name":"近鉄京都線","op":"近鉄","st":[120,192,141,25,221,125,238,202,146,172,124,156,109,171,170,185,226,95,239,210,186,190,177]},{"name":"京都市営地下鉄烏丸線","op":"京都市営地下鉄","st":[152,196,139,138,243,123,73,26,151,117,29,111,142,33,221]},{"name":"京都市営地下鉄東西線","op":"京都市営地下鉄","st":[136,214,240,174,205,194,178,74,236,193,97,121,26,115,66,230,164]},{"name":"叡山電鉄叡山本線","op":"叡山電鉄","st":[52,129,228,92,128,167,93,132]},{"name":"叡山電鉄鞍馬線","op":"叡山電鉄","st":[34,235,113,183,116,122,191,179,130,167]},{"name":"嵐電嵐山本線","op":"京福電気鉄道","st":[44,40,62,80,182,19,10,20,5,35,86,83,3]},{"name":"嵐電北野線","op":"京福電気鉄道","st":[20,43,57,60,11,18,75,85,54,140]},{"name":"JR奈良線","op":"JR西日本","st":[27,55,6,2,200,134,39,15,165,1,184,154,242,176,175,211,204,100,189]},{"name":"JR京都線（東海道本線）","op":"JR西日本","st":[79,27,61,22,76,58,78]},{"name":"JR学研都市線（片町線）","op":"JR西日本","st":[189,232,215,104,0,145,119,157,197]},{"name":"JR嵯峨野線（山陰本線）","op":"JR西日本","st":[98,101,99,216,213,244,224,77,220,166,147,103,225,241,187,227,153,144,131,143,106,112,12,71,42,9,67,14,65,48,13,27]},{"name":"京都丹後鉄道宮福線","op":"京都丹後鉄道","st":[114,161,159,133,102,209,229,219,218]}];
+
+const NEAR_LIMIT_M = 3000;      // これより遠い駅は「近く」と扱わない
+const POOR_ACCURACY_M = 500;    // 精度がこれより悪い場合は警告する
+
+/* ---------- 乗車駅の状態 ---------- */
+let boardingName = null;        // 確定した乗車駅名
+let boarding = null, dest = null;   // 確定した乗車駅・降車駅（駅オブジェクト）
+let routeOptions = [], routeSel = 0; // 2駅を結ぶ路線の候補と、選択中の番号
+let pendingStation = null;      // 候補として選択中の駅
+
+const $ = id => document.getElementById(id);
+const gpsButton = $("gpsButton"), gpsLabel = $("gpsButtonLabel");
+const loadingEl = $("loading"), errorMsg = $("errorMsg"), warnMsg = $("warnMsg");
+const candBox = $("candidates"), candList = $("candList"), confirmButton = $("confirmButton");
+const searchInput = $("stationSearch"), searchResults = $("searchResults");
+
+/* 2点間の距離（m）: ハーバーサイン公式 */
+function distanceM(lat1, lng1, lat2, lng2) {
+  const R = 6371000, rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function fmtDist(m) { return m < 1000 ? `約${Math.round(m/10)*10}m` : `約${(m/1000).toFixed(1)}km`; }
+
+
+/* 補助表示（事業者・路線・駅番号） */
+function subText(s) {
+  const parts = [s.op, s.ln].filter(Boolean).join("・");
+  const base = parts || "路線情報なし";
+  return s.ref ? `${base}（${s.ref.replace(/;/g, "・")}）` : base;
+}
+
+function showError(html, withRetry) {
+  errorMsg.innerHTML = html + (withRetry ? '<br><button class="secondary" id="retryButton">もう一度取得する</button>' : "");
+  errorMsg.style.display = "block";
+  if (withRetry) $("retryButton").addEventListener("click", requestLocation);
+}
+function clearMessages() {
+  errorMsg.style.display = "none"; warnMsg.style.display = "none";
+  candBox.style.display = "none"; candList.innerHTML = "";
+  pendingStation = null; confirmButton.disabled = true;
+}
+function setLoading(on) {
+  loadingEl.style.display = on ? "flex" : "none";
+  gpsButton.disabled = on;
+}
+
+/* ---------- GPS取得（複数回測位して最も精度の良い位置を採用） ---------- */
+let locationWatchId = null;
+let locationTimer = null;
+let bestLocation = null;
+let locationFixCount = 0;
+
+function stopLocationAcquisition() {
+  if (locationWatchId !== null) {
+    navigator.geolocation.clearWatch(locationWatchId);
+    locationWatchId = null;
+  }
+  if (locationTimer !== null) {
+    clearTimeout(locationTimer);
+    locationTimer = null;
+  }
+}
+
+function finishLocationAcquisition(error) {
+  stopLocationAcquisition();
+  setLoading(false);
+  gpsButton.disabled = false;
+  if (bestLocation) {
+    onPosition(bestLocation);
+  } else if (error) {
+    onPositionError(error);
+  } else {
+    onPositionError({ code: 2 });
+  }
+}
+
+function requestLocation() {
+  clearMessages();
+  const debug = $("gpsDebug");
+  debug.style.display = "block";
+  debug.textContent = "位置情報を複数回取得しています。MacではWi-Fiによる推定位置になる場合があります…";
+
+  if (!("geolocation" in navigator)) {
+    showError("この端末・ブラウザでは位置情報を使えません。下の「駅名で探す」から乗車駅を選択してください。", false);
+    return;
+  }
+  if (!window.isSecureContext) {
+    showError("位置情報はHTTPSまたはlocalhostのページでのみ使えます。ファイルを直接開いている場合は、localhostまたはHTTPSで開いてください。", false);
+    return;
+  }
+
+  stopLocationAcquisition();
+  bestLocation = null;
+  locationFixCount = 0;
+  setLoading(true);
+  gpsLabel.textContent = "位置情報を確認中…";
+
+  // 1回だけの測位ではなく、最大15秒間の複数測位から精度が最も良い結果を選ぶ。
+  locationWatchId = navigator.geolocation.watchPosition(position => {
+    locationFixCount += 1;
+    if (!bestLocation || position.coords.accuracy < bestLocation.coords.accuracy) {
+      bestLocation = position;
+    }
+    const c = position.coords;
+    debug.textContent = `測位中：${locationFixCount}回取得 ／ 現在の精度 約${Math.round(c.accuracy)}m ／ 最良精度 約${Math.round(bestLocation.coords.accuracy)}m`;
+
+    // 位置が十分安定したら早めに確定。それ以外は時間いっぱい精度改善を待つ。
+    if (locationFixCount >= 2 && bestLocation.coords.accuracy <= 120) {
+      finishLocationAcquisition();
+    }
+  }, error => {
+    if (error.code === 1) {
+      finishLocationAcquisition(error); // 許可拒否は待たずに案内
+    } else if (!bestLocation && error.code === 2) {
+      finishLocationAcquisition(error);
+    }
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+
+  locationTimer = setTimeout(() => finishLocationAcquisition(), 15000);
+}
+
+function onPosition(pos) {
+  setLoading(false);
+  gpsButton.disabled = false;
+  gpsLabel.textContent = "もう一度、現在地を取得する";
+  const { latitude, longitude, accuracy } = pos.coords;
+
+  const ranked = STATIONS
+    .map(s => ({ ...s, d: distanceM(latitude, longitude, s.lat, s.lng) }))
+    .sort((a, b) => a.d - b.d);
+
+  // 近くに駅が見つからない場合も、最寄りの収録駅を候補として見せる。
+  // ただし遠い場合は「最寄り駅とは限らない」ことを明示し、誤選択を防ぐ。
+  const withinRange = ranked.filter(s => s.d <= NEAR_LIMIT_M);
+  const candidates = (withinRange.length ? withinRange : ranked).slice(0, 4);
+  const debug = $("gpsDebug");
+  debug.style.display = "block";
+  debug.textContent = `取得成功 ／ 緯度 ${latitude.toFixed(5)}・経度 ${longitude.toFixed(5)} ／ GPS精度 約${Math.round(accuracy)}m ／ ${locationFixCount}回測位`;
+
+  const warnings = [];
+  if (accuracy > POOR_ACCURACY_M) {
+    warnings.push(`位置の誤差が大きい状態です（約${Math.round(accuracy)}m）。MacではWi-Fiから位置を推定するため、駅から離れた場所を示すことがあります。`);
+  }
+  if (!withinRange.length) {
+    warnings.push(`収録データ内で${NEAR_LIMIT_M / 1000}km以内の駅が見つかりませんでした。下の候補は最寄りの収録駅であり、実際の最寄り駅とは限りません。必ず駅名・路線を確認してください。`);
+  }
+  if (warnings.length) {
+    warnMsg.textContent = warnings.join(" ");
+    warnMsg.style.display = "block";
+  }
+  renderCandidates(candidates);
+}
+
+function onPositionError(err) {
+  setLoading(false);
+  gpsButton.disabled = false;
+  gpsLabel.textContent = "もう一度、現在地を取得する";
+  const debug = $("gpsDebug");
+  debug.style.display = "block";
+  if (err.code === 1) {            // PERMISSION_DENIED
+    debug.textContent = "位置情報の取得に失敗しました（許可されていません）。";
+    showError("位置情報の利用が許可されていません。Chromeのサイト設定とMacの位置情報サービスで許可してください。許可しなくても、下の「駅名で探す」から乗車駅を選べます。", true);
+  } else if (err.code === 2) {     // POSITION_UNAVAILABLE
+    debug.textContent = "位置情報を取得できませんでした。";
+    showError("現在地を取得できませんでした。MacのWi-Fiをオンにし、ChromeとmacOSの位置情報設定を確認してから再試行してください。", true);
+  } else if (err.code === 3) {     // TIMEOUT
+    debug.textContent = "位置情報の取得がタイムアウトしました。";
+    showError("現在地の取得に時間がかかりすぎました。Wi-Fiをオンにして、ページを再読み込みしてからもう一度お試しください。", true);
+  } else {
+    debug.textContent = "位置情報の取得に失敗しました。";
+    showError("現在地の取得に失敗しました。もう一度お試しください。", true);
+  }
+}
+
+/* ---------- 候補表示と確定 ---------- */
+function renderCandidates(list) {
+  candList.innerHTML = "";
+  list.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "cand"; b.type = "button";
+    b.innerHTML = '<div><div class="nm"></div><div class="sub"></div></div><div class="dist"></div>';
+    b.querySelector(".nm").textContent = s.n + "駅";           // 駅名を最も目立たせる
+    b.querySelector(".sub").textContent = subText(s);  // 事業者・路線は補助情報
+    b.querySelector(".dist").textContent = fmtDist(s.d);
+    b.addEventListener("click", () => {
+      candList.querySelectorAll(".cand").forEach(c => c.classList.remove("selected"));
+      b.classList.add("selected");
+      pendingStation = s;
+      confirmButton.disabled = false;
+    });
+    candList.appendChild(b);
+  });
+  candBox.style.display = "block";
+}
+
+function confirmBoarding(s) {
+  boarding = s; boardingName = s.n;
+  $("confirmedName").textContent = s.n + "駅";
+  $("confirmedSub").textContent = subText(s);
+  $("confirmedBox").style.display = "block";
+  refreshRoute();
+}
+function confirmDestination(s) {
+  dest = s;
+  $("destName").textContent = s.n + "駅";
+  $("destSub").textContent = subText(s);
+  $("destBox").style.display = "block";
+  refreshRoute();
+}
+$("destClear").addEventListener("click", () => {
+  dest = null; $("destBox").style.display = "none"; refreshRoute();
+});
+
+/* ---------- 路線の判定 ---------- */
+function linesThrough(id) { return LINES.filter(L => L.st.includes(id)); }
+function refreshRoute() {
+  const prevName = routeOptions[routeSel] && routeOptions[routeSel].line.name;
+  routeOptions = [];
+  if (boarding && dest && boarding.id !== dest.id) {
+    LINES.forEach(L => {
+      const a = L.st.indexOf(boarding.id), b = L.st.indexOf(dest.id);
+      if (a < 0 || b < 0) return;
+      const ids = a < b ? L.st.slice(a, b + 1) : L.st.slice(b, a + 1).reverse();
+      const termId = a < b ? L.st[L.st.length - 1] : L.st[0];
+      routeOptions.push({ line: L, ids, toward: STATIONS[termId].n });
+    });
+    routeOptions.sort((x, y) => x.ids.length - y.ids.length);
+  }
+  const keep = routeOptions.findIndex(r => r.line.name === prevName);
+  routeSel = keep >= 0 ? keep : 0;
+  currentIndex = 0; alarmStopped = false;
+  renderRoutePanel();
+  update();
+}
+function currentRoute() { return routeOptions[routeSel] || null; }
+
+function renderRoutePanel() {
+  const box = $("routeBody");
+  box.innerHTML = "";
+  const msg = (cls, text) => { const p = document.createElement("div"); p.className = "msg " + cls; p.style.display = "block"; p.style.marginTop = "0"; p.textContent = text; box.appendChild(p); return p; };
+  if (!boarding || !dest) {
+    const p = document.createElement("div");
+    p.className = "fine"; p.style.marginTop = "0";
+    p.textContent = !boarding && !dest ? "乗車駅と降車駅を登録すると、ここに路線と停車駅が出ます。"
+      : !boarding ? "乗車駅も登録してください。" : "降車駅も登録してください。";
+    box.appendChild(p); return;
+  }
+  if (boarding.id === dest.id) { msg("warn", "乗車駅と降車駅が同じです。別の駅を選んでください。"); return; }
+  if (routeOptions.length === 0) {
+    const p = msg("warn", "この2駅を直接つなぐ路線が、データにありません。乗換が必要な区間か、路線データを作れていない区間です（乗換案内は未対応です）。");
+    const names = id => { const l = linesThrough(id).map(x => x.name); return l.length ? l.join("、") : "路線データなし"; };
+    const d = document.createElement("span"); d.className = "lines-line";
+    d.textContent = `${boarding.n}駅：${names(boarding.id)} ／ ${dest.n}駅：${names(dest.id)}`;
+    p.appendChild(d);
+    // 同じ駅名で別の事業者の駅を選べば行ける場合は、そのヒントを出す
+    const near = x => STATIONS.filter(t => t.n === x.n && t.id !== x.id && distanceM(x.lat, x.lng, t.lat, t.lng) < 500);
+    const hints = [];
+    near(boarding).forEach(t => LINES.filter(L => L.st.includes(t.id) && L.st.includes(dest.id))
+      .forEach(L => hints.push(`乗車駅を「${t.n}駅（${subText(t)}）」にすると、${L.name}で行けます。`)));
+    near(dest).forEach(t => LINES.filter(L => L.st.includes(boarding.id) && L.st.includes(t.id))
+      .forEach(L => hints.push(`降車駅を「${t.n}駅（${subText(t)}）」にすると、${L.name}で行けます。`)));
+    hints.slice(0, 2).forEach(h => { const e = document.createElement("span"); e.className = "lines-line"; e.style.color = "#1267c8"; e.style.fontWeight = "700"; e.textContent = h; p.appendChild(e); });
+    return;
+  }
+  if (routeOptions.length > 1) {
+    const h = document.createElement("div"); h.className = "fine"; h.style.margin = "0 0 8px";
+    h.textContent = "2駅を結ぶ路線が複数あります。乗る路線を選んでください。"; box.appendChild(h);
+  }
+  routeOptions.forEach((r, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cand" + (i === routeSel ? " selected" : "");
+    b.innerHTML = '<div><div class="nm"></div><div class="sub"></div></div><div class="dist"></div>';
+    b.querySelector(".nm").textContent = r.line.name;
+    b.querySelector(".sub").textContent = `${r.toward}駅 方面（進行方向）`;
+    b.querySelector(".dist").textContent = `${r.ids.length - 1}駅`;
+    b.addEventListener("click", () => { routeSel = i; currentIndex = 0; alarmStopped = false; renderRoutePanel(); update(); });
+    box.appendChild(b);
+  });
+  const r = currentRoute();
+  const det = document.createElement("details"); det.className = "stops-wrap"; det.open = true;
+  det.innerHTML = "<summary></summary><ol class='stops'></ol>";
+  det.querySelector("summary").textContent = `停車駅の順番（${r.ids.length}駅）`;
+  const ol = det.querySelector("ol");
+  r.ids.forEach((id, k) => {
+    const li = document.createElement("li");
+    if (k === 0) li.className = "first"; if (k === r.ids.length - 1) li.className = "last";
+    li.textContent = STATIONS[id].n + "駅";
+    const tag = k === 0 ? "乗車" : k === r.ids.length - 1 ? "降車" : "";
+    if (tag) { const s = document.createElement("small"); s.textContent = tag; li.appendChild(s); }
+    ol.appendChild(li);
+  });
+  box.appendChild(det);
+  const save = document.createElement("button");
+  save.type = "button"; save.className = "secondary save-route-btn"; save.textContent = "☆ このルートを保存";
+  save.addEventListener("click", saveCurrentRoute);
+  box.appendChild(save);
+}
+
+confirmButton.addEventListener("click", () => {
+  if (!pendingStation) return;
+  confirmBoarding(pendingStation);
+  searchInput.value = ""; searchResults.innerHTML = "";
+  candBox.style.display = "none";
+});
+
+/* 駅名検索。駅名・読み仮名・英名の部分一致（乗車駅・降車駅で共通） */
+const kata2hira = t => t.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+function searchStations(q) {
+  const key = kata2hira(q.trim().toLowerCase());
+  if (!key) return [];
+  return STATIONS.filter(s =>
+    s.n.toLowerCase().includes(key) ||
+    (s.kana && s.kana.includes(key)) ||
+    (s.en && s.en.toLowerCase().includes(key))
+  ).slice(0, 30);
+}
+function attachSearch(input, box, onPick) {
+  input.addEventListener("input", () => {
+    box.innerHTML = "";
+    if (!input.value.trim()) return;
+    const list = searchStations(input.value);
+    if (list.length === 0) {
+      const p = document.createElement("div");
+      p.className = "empty";
+      p.textContent = "該当する駅がありません（データにない駅の可能性があります）。";
+      box.appendChild(p);
+      return;
+    }
+    list.forEach(s => {
+      const b = document.createElement("button");
+      b.className = "cand"; b.type = "button";
+      b.innerHTML = '<div><div class="nm"></div><div class="sub"></div></div>';
+      b.querySelector(".nm").textContent = s.n + "駅";          // 駅名を最も目立たせる
+      b.querySelector(".sub").textContent = subText(s);          // 事業者・路線は補助情報
+      b.addEventListener("click", () => {
+        onPick(s);
+        input.value = ""; box.innerHTML = "";
+      });
+      box.appendChild(b);
+    });
+  });
+}
+attachSearch(searchInput, searchResults, s => { clearMessages(); confirmBoarding(s); });
+attachSearch($("destSearch"), $("destResults"), s => confirmDestination(s));
+
+gpsButton.addEventListener("click", requestLocation);
+
+/* =========================================================
+   乗車中の画面。2駅を結ぶ路線があればその停車駅を使い、
+   なければ仮の駅（駅A〜C・目的地駅）のデモを使う
+   ========================================================= */
+const demoRest = ["駅A", "駅B", "駅C", "目的地駅"];
+function getStations() {
+  const r = currentRoute();
+  return r ? r.ids.map(id => STATIONS[id].n) : [boardingName || "出発駅", ...demoRest];
+}
+function idleHelper() {
+  return currentRoute()
+    ? "「次の駅へ進む」を押すと電車が進みます（デモ：実際の現在位置とは連動していません）。" + alarmWhenText() + "でアラーム演出が始まります。"
+    : "乗車駅と降車駅を登録すると、その路線の駅で進みます。今は仮の駅のデモです。「次の駅へ進む」で電車が進みます。";
+}
+let currentIndex = 0;
+let alarmStopped = false;
+// 1駅前で発生したアラームは、目的地に着いても停止ボタンを押すまで表示し続ける。
+let alarmNeedsDismissal = false;
+
+const app = $("app");
+const strip = $("stationStrip");
+const remainingEl = $("remaining");
+const currentEl = $("currentName");
+const nextEl = $("nextName");
+const nextButton = $("nextButton");
+const stopAlarmButton = $("stopAlarm");
+const helper = $("helper");
+
+function renderStations(stations) {
+  strip.innerHTML = "";
+  stations.forEach((name, index) => {
+    const station = document.createElement("div");
+    station.className = "station";
+    station.style.left = `${50 + (index - currentIndex) * 27}%`;
+    if (index < currentIndex) station.classList.add("past");
+    if (index === currentIndex) station.classList.add("current");
+    if (index === stations.length - 1) station.classList.add("destination");
+    station.innerHTML = `<div class="dot"></div><div class="station-name"></div>`;
+    station.querySelector(".station-name").textContent = name;
+    strip.appendChild(station);
+  });
+  const zoom = 1 + Math.min(currentIndex * 0.055, 0.22);
+  strip.style.transform = `scale(${zoom})`;
+}
+
+function update() {
+  const stations = getStations();
+  const remaining = stations.length - 1 - currentIndex;
+  remainingEl.textContent = remaining;
+  currentEl.textContent = stations[currentIndex];
+  nextEl.textContent = stations[Math.min(currentIndex + 1, stations.length - 1)];
+  $("destinationName").textContent = stations[stations.length - 1];
+  const rt = currentRoute();
+  $("routeLineLabel").textContent = rt ? `${rt.line.name}・${rt.toward}駅 方面` : "";
+  renderStations(stations);
+
+  // アラームの範囲に入ったらアラーム状態を保持。目的地到着後も解除しない。
+  if (isAlarmZone(remaining) && !alarmStopped) alarmNeedsDismissal = true;
+  const isAlarm = alarmNeedsDismissal && !alarmStopped;
+  app.classList.toggle("alarm", isAlarm);
+  app.classList.toggle("urgent", isAlarm && remaining === 0);
+  stopAlarmButton.style.display = isAlarm ? "block" : "none";
+  if (isAlarm && remaining > 0) {
+    $("status").textContent = "● 接近アラーム";
+    helper.textContent = "目的地が近づいています。電車が青く発光しています。目的地に着いても「アラームを止める」を押すまでボタンは残ります。";
+    if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+  } else if (remaining === 0) {
+    $("status").textContent = isAlarm ? "● 到着・アラーム作動中" : "● 目的地";
+    helper.textContent = isAlarm
+      ? "目的地に到着しました。降車してください。アラームを止めるボタンを押すと通知が消えます。"
+      : "目的地に到着しました。お降り忘れに注意してください。";
+    nextButton.disabled = true;
+  } else if (isAlarm) {
+    $("status").textContent = "● アラーム作動中";
+    helper.textContent = "アラームが作動しています。「アラームを止める」を押すまで表示されます。";
+    nextButton.disabled = false;
+  } else {
+    $("status").textContent = "● デモ運転中";
+    helper.textContent = idleHelper();
+    nextButton.disabled = false;
+  }
+}
+
+nextButton.addEventListener("click", () => {
+  if (currentIndex < getStations().length - 1) currentIndex++;
+  update();
+});
+
+function stopAlarmCore() {
+  alarmStopped = true;
+  alarmNeedsDismissal = false;
+  app.classList.remove("alarm");
+  stopAlarmButton.style.display = "none";
+  $("status").textContent = "● アラーム停止";
+  helper.textContent = getStations().length - 1 - currentIndex === 0
+    ? "アラームを停止しました。目的地に到着しています。"
+    : "アラームを停止しました。目的地まであと1駅です。";
+}
+
+$("resetButton").addEventListener("click", () => {
+  currentIndex = 0;
+  alarmStopped = false;
+  alarmNeedsDismissal = false;
+  alarmHasTriggered = false;
+  distanceAlarmReached = false; distanceHits = 0;
+  nextButton.disabled = false;
+  app.classList.remove("alarm");
+  update();
+});
+
+
+/* =========================================================
+   GPS自動追跡 + 1駅前の音アラーム
+   - watchPositionで現在地を継続取得
+   - 選択中の路線上で「次の駅」以降の駅に接近したら進行
+   - 誤判定を減らすため、駅の近くで複数回測位してから進行
+   - 音は開始ボタンを押したユーザー操作でAudioContextを準備する
+   ========================================================= */
+let gpsWatchId = null;
+let lastGpsPosition = null;
+let proximityStationId = null;
+let proximityHits = 0;
+let audioContext = null;
+let alarmSoundTimer = null;
+let alarmHasTriggered = false;
+let distanceAlarmReached = false, distanceHits = 0;
+
+/* ---------- アラームのタイミング判定（駅数 or 距離） ---------- */
+function alarmStopsEffective() {
+  const hops = getStations().length - 1;
+  return Math.max(1, Math.min(settings.alarmStops, hops - 1));   // 短い区間では乗車直後に鳴らさない
+}
+function distanceModeActive() {
+  return settings.alarmMode === "distance" && boarding && dest &&
+    distanceM(boarding.lat, boarding.lng, dest.lat, dest.lng) > settings.alarmMeters * 1.5;
+}
+function isAlarmZone(remaining) {
+  if (remaining < 1) return false;
+  if (distanceModeActive()) return gpsWatchId !== null ? distanceAlarmReached : remaining === 1;  // デモ操作では1駅前で代用
+  if (gpsWatchId !== null && currentIndex < 1) return false;
+  return remaining <= alarmStopsEffective();
+}
+function alarmWhenText() {
+  if (distanceModeActive()) {
+    const m = settings.alarmMeters;
+    return `目的地まで直線で約${m >= 1000 ? (m / 1000) + "km" : m + "m"}以内`;
+  }
+  return `目的地の${alarmStopsEffective()}駅前`;
+}
+function checkAlarmTrigger() {
+  const rem = getStations().length - 1 - currentIndex;
+  if (rem >= 1 && !alarmHasTriggered && !alarmStopped && isAlarmZone(rem)) triggerGpsAlarm();
+}
+
+const trackingButton = $("trackingButton");
+const trackingStopButton = $("trackingStopButton");
+const gpsLiveStatus = $("gpsLiveStatus");
+
+function ensureAudio() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return false;
+  if (!audioContext) audioContext = new AudioCtx();
+  if (audioContext.state === "suspended") audioContext.resume();
+  return true;
+}
+
+function playAlarmTone() {
+  if (!audioContext || audioContext.state !== "running") return;
+  const now = audioContext.currentTime;
+  [880, 1175].forEach((frequency, i) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = "sine";
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.start(now + i * 0.16);
+    osc.stop(now + i * 0.16 + 0.34);
+  });
+}
+
+// 到着後もアラーム未停止のときの、焦らせる音（高め・速い4連ビープ）
+function playUrgentTone() {
+  if (!audioContext || audioContext.state !== "running") return;
+  const now = audioContext.currentTime;
+  [1319, 1760, 1319, 1760].forEach((frequency, i) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = "square";
+    osc.frequency.value = frequency;
+    const t = now + i * 0.11;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.14, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  });
+}
+
+let alarmSoundUrgent = false;
+function startAlarmSound(urgent = false) {
+  if (alarmSoundTimer) return;
+  alarmSoundUrgent = urgent;
+  const fn = urgent ? playUrgentTone : playAlarmTone;
+  fn();
+  alarmSoundTimer = setInterval(fn, urgent ? 520 : 1100);
+}
+
+function stopAlarmSound() {
+  if (alarmSoundTimer) {
+    clearInterval(alarmSoundTimer);
+    alarmSoundTimer = null;
+  }
+}
+
+function triggerGpsAlarm() {
+  if (alarmHasTriggered) return;
+  alarmHasTriggered = true;
+  alarmStopped = false;
+  alarmNeedsDismissal = true;
+  update();
+  startAlarmSound(app.classList.contains("urgent"));
+  gpsLiveStatus.textContent = getStations().length - 1 - currentIndex === 0
+    ? "目的地に到着しました！アラームが鳴っています。"
+    : alarmWhenText() + "です！アラームが鳴っています。";
+}
+
+function handleGpsPosition(position) {
+  const { latitude, longitude, accuracy } = position.coords;
+  lastGpsPosition = { latitude, longitude, accuracy };
+  onGpsFix(accuracy);
+  const route = currentRoute();
+
+  if (!route) {
+    gpsLiveStatus.textContent = "乗車駅・降車駅を登録し、同じ路線の候補を選択してください。";
+    return;
+  }
+
+  const accuracyText = `GPS精度：約${Math.round(accuracy)}m`;
+  if (accuracy > 800) {
+    gpsLiveStatus.textContent = `${accuracyText}。精度が低いため駅の自動判定を保留しています。`;
+    return;
+  }
+
+  // 距離モード：目的地までの直線距離が設定値以内に2回連続で入ったらアラーム
+  if (distanceModeActive() && !distanceAlarmReached) {
+    const dd = distanceM(latitude, longitude, dest.lat, dest.lng);
+    distanceHits = dd <= settings.alarmMeters ? distanceHits + 1 : 0;
+    if (distanceHits >= 2) distanceAlarmReached = true;
+  }
+  checkAlarmTrigger();
+
+  // 現在駅より先の駅だけを判定対象にする。近い駅に複数回入ったら進行。
+  const candidates = route.ids
+    .map((stationId, routeIndex) => ({
+      stationId,
+      routeIndex,
+      distance: distanceM(latitude, longitude, STATIONS[stationId].lat, STATIONS[stationId].lng)
+    }))
+    .filter(item => item.routeIndex > currentIndex && item.distance <= 450)
+    .sort((a, b) => a.distance - b.distance);
+
+  if (candidates.length === 0) {
+    proximityStationId = null;
+    proximityHits = 0;
+    const nearestNext = route.ids[currentIndex + 1];
+    const nextStation = nearestNext == null ? null : STATIONS[nearestNext];
+    const distanceText = nextStation
+      ? `次駅「${nextStation.n}」まで${fmtDist(distanceM(latitude, longitude, nextStation.lat, nextStation.lng))}`
+      : "目的地に到着しています";
+    gpsLiveStatus.textContent = `${accuracyText} ／ ${distanceText}`;
+    return;
+  }
+
+  const closest = candidates[0];
+  if (closest.stationId === proximityStationId) {
+    proximityHits += 1;
+  } else {
+    proximityStationId = closest.stationId;
+    proximityHits = 1;
+  }
+
+  const station = STATIONS[closest.stationId];
+  gpsLiveStatus.textContent = `${accuracyText} ／ ${station.n}駅付近を確認中（${proximityHits}/2）`;
+
+  // 連続2回の測位で同じ駅の半径450m以内なら、そこまで進んだとみなす。
+  if (proximityHits >= 2 && closest.routeIndex > currentIndex) {
+    currentIndex = closest.routeIndex;
+    proximityStationId = null;
+    proximityHits = 0;
+    update();
+
+    checkAlarmTrigger();
+    if (currentIndex === getStations().length - 1) {
+      if (!alarmHasTriggered && !alarmStopped) triggerGpsAlarm();   // 途中の判定が飛んだ場合の保険
+      // 目的地に到着してもアラーム音・停止ボタンはユーザーが止めるまで維持する。
+      gpsLiveStatus.textContent = "目的地付近です。降車してください。アラーム停止ボタンを押すまで通知は残ります。";
+    } else if (!(alarmHasTriggered && !alarmStopped)) {
+      gpsLiveStatus.textContent = `${station.n}駅付近を通過したと判定しました。${accuracyText}`;
+    }
+  }
+}
+
+function handleGpsError(error) {
+  const messages = {
+    1: "位置情報の利用が許可されていません。ブラウザの位置情報設定を確認してください。",
+    2: "現在地を取得できません。電波の良い場所で再試行してください。",
+    3: "GPS取得がタイムアウトしました。取得を続けています。"
+  };
+  gpsLiveStatus.textContent = messages[error.code] || "GPS取得中にエラーが発生しました。";
+  if (error.code === 1) { gpsDenied = true; evaluateGps(); }
+}
+
+/* ---------- GPSの安定度表示と、途切れ警告 ---------- */
+const GPS_LOST_MS = 40000, GPS_FIRST_FIX_MS = 60000, LOST_REBEEP_MS = 60000;
+let gpsMonitorTimer = null, trackingStartedAt = 0, lastFixAt = 0, recentAccuracies = [];
+let gpsLost = false, gpsDenied = false, lastLostBeepAt = 0;
+const gpsQualityEl = $("gpsQuality"), gqLevel = $("gqLevel"), gqDetail = $("gqDetail"), gpsLostBanner = $("gpsLostBanner");
+
+function medianOf(a) { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
+function renderQuality(level, text, detail) {
+  gpsQualityEl.dataset.level = level; gqLevel.textContent = text; gqDetail.textContent = detail;
+}
+function playLostTone() {
+  if (!audioContext || audioContext.state !== "running") return;
+  const now = audioContext.currentTime;
+  [660, 494, 660, 494].forEach((frequency, i) => {
+    const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+    osc.type = "triangle"; osc.frequency.value = frequency;
+    const t = now + i * 0.2;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+    osc.connect(gain); gain.connect(audioContext.destination);
+    osc.start(t); osc.stop(t + 0.19);
+  });
+}
+function showGpsLost(message) {
+  gpsLostBanner.textContent = message;
+  gpsLostBanner.classList.add("show");
+  const now = Date.now();
+  if (settings.lostSound && !alarmSoundTimer && now - lastLostBeepAt >= LOST_REBEEP_MS) {
+    lastLostBeepAt = now;
+    playLostTone();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  gpsLost = true;
+}
+function hideGpsLost() {
+  gpsLostBanner.classList.remove("show"); gpsLostBanner.textContent = "";
+  gpsLost = false; lastLostBeepAt = 0;
+}
+function onGpsFix(accuracy) {
+  lastFixAt = Date.now(); gpsDenied = false;
+  recentAccuracies.push(accuracy); if (recentAccuracies.length > 5) recentAccuracies.shift();
+  if (gpsLost) hideGpsLost();
+  evaluateGps();
+}
+function evaluateGps() {
+  if (gpsWatchId === null) { renderQuality("none", "−", "追跡停止中"); return; }
+  const now = Date.now();
+  if (!lastFixAt) {
+    renderQuality(gpsDenied ? "low" : "wait", gpsDenied ? "低" : "取得中",
+      gpsDenied ? "位置情報が許可されていません" : `位置情報を待っています（${Math.round((now - trackingStartedAt) / 1000)}秒）`);
+  } else {
+    const age = (now - lastFixAt) / 1000, acc = Math.round(medianOf(recentAccuracies));
+    let lv = "low";
+    if (age <= 15 && acc <= 50) lv = "high"; else if (age <= 30 && acc <= 200) lv = "mid";
+    renderQuality(lv, { high: "高", mid: "中", low: "低" }[lv],
+      `誤差 約${acc}m ／ 最終更新：${age < 2 ? "いま" : Math.round(age) + "秒前"}` +
+      (lv === "low" ? "（駅の判定が遅れたり誤ったりすることがあります）" : ""));
+  }
+  const ref = lastFixAt || trackingStartedAt, limit = lastFixAt ? GPS_LOST_MS : GPS_FIRST_FIX_MS;
+  if (gpsDenied) {
+    showGpsLost("⚠ 位置情報の利用が許可されていません。ブラウザの設定で許可しないと、駅の自動判定はできません。");
+  } else if (now - ref > limit) {
+    showGpsLost(`⚠ GPSの位置が${Math.round((now - ref) / 1000)}秒間更新されていません。地下やトンネルでは位置を取得できません。この間は駅の自動判定が止まっているので、車内放送や駅の案内も確認してください。電波が戻れば自動で再開します。`);
+  }
+}
+function startGpsMonitor() {
+  trackingStartedAt = Date.now(); lastFixAt = 0; recentAccuracies = [];
+  gpsDenied = false; hideGpsLost();
+  if (gpsMonitorTimer) clearInterval(gpsMonitorTimer);
+  gpsMonitorTimer = setInterval(evaluateGps, 2000);
+  evaluateGps();
+}
+function stopGpsMonitor() {
+  if (gpsMonitorTimer) { clearInterval(gpsMonitorTimer); gpsMonitorTimer = null; }
+  hideGpsLost(); gpsDenied = false;
+  renderQuality("none", "−", "追跡停止中");
+}
+
+/* ---------- 画面の常時点灯（Screen Wake Lock API） ---------- */
+let wakeLock = null;
+const wakeNote = $("wakeNote");
+async function acquireWakeLock() {
+  if (!settings.keepAwake) { wakeNote.textContent = "画面の常時点灯：オフ（設定で変更できます）"; return; }
+  if (!("wakeLock" in navigator)) {
+    wakeNote.textContent = "この端末・ブラウザは画面の常時点灯に対応していません。画面を消さないようにしてください。";
+    return;
+  }
+  if (wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+    wakeNote.textContent = "画面の常時点灯：オン";
+  } catch (e) {
+    wakeLock = null;
+    wakeNote.textContent = "画面の常時点灯を有効にできませんでした（省電力モードなど）。画面を消さないようにしてください。";
+  }
+}
+async function releaseWakeLock() {
+  const lock = wakeLock; wakeLock = null;
+  try { if (lock) await lock.release(); } catch (e) {}
+  wakeNote.textContent = "";
+}
+// 別タブやアプリ切替で解除されても、画面に戻ったら取り直す
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && gpsWatchId !== null && settings.keepAwake && !wakeLock) acquireWakeLock();
+});
+
+function startGpsTracking() {
+  if (!navigator.geolocation) {
+    gpsLiveStatus.textContent = "このブラウザはGPS位置情報に対応していません。";
+    return;
+  }
+  if (!window.isSecureContext) {
+    gpsLiveStatus.textContent = "GPSにはHTTPSまたはlocalhostが必要です。";
+    return;
+  }
+  if (!boarding || !dest || !currentRoute()) {
+    gpsLiveStatus.textContent = "先に乗車駅・降車駅を登録し、利用する路線を選択してください。";
+    return;
+  }
+  if (gpsWatchId !== null) return;
+
+  // 音声再生をユーザー操作内で許可しておく。
+  ensureAudio();
+  distanceAlarmReached = false; distanceHits = 0;
+  alarmHasTriggered = false;
+  alarmStopped = false;
+  alarmNeedsDismissal = false;
+  proximityStationId = null;
+  proximityHits = 0;
+
+  gpsWatchId = navigator.geolocation.watchPosition(
+    handleGpsPosition,
+    handleGpsError,
+    { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 }
+  );
+
+  trackingButton.style.display = "none";
+  trackingStopButton.style.display = "block";
+  acquireWakeLock();
+  startGpsMonitor();
+  nextButton.disabled = true;
+  app.classList.add("tracking");
+  $("status").textContent = "● GPS追跡中";
+  gpsLiveStatus.textContent = "GPS位置情報を取得しています…";
+  helper.textContent = "GPSで駅への接近を確認しています。画面を開いたままにしてください。";
+}
+
+function stopGpsTracking() {
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+  stopAlarmSound();
+  releaseWakeLock();
+  stopGpsMonitor();
+  trackingButton.style.display = "block";
+  trackingStopButton.style.display = "none";
+  nextButton.disabled = false;
+  app.classList.remove("tracking");
+  $("status").textContent = "● GPS追跡停止";
+  gpsLiveStatus.textContent = "GPS追跡は停止中です。";
+}
+
+trackingButton.addEventListener("click", startGpsTracking);
+trackingStopButton.addEventListener("click", stopGpsTracking);
+
+// アラーム停止ボタンは音も止める。
+function doStopAlarm() {
+  stopAlarmCore();
+  stopAlarmSound();
+  alarmNeedsDismissal = false;
+  alarmStopped = true;
+  update();
+}
+
+/* ---------- 設定（localStorageに保存。使えない環境でも動く） ---------- */
+const SETTINGS_KEY = "nezame.settings.v1";
+const settings = { miniGame: true, gameSize: 6, keepAwake: true, lostSound: true, alarmMode: "stops", alarmStops: 1, alarmMeters: 1000 };
+try {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (raw) {
+    const saved = JSON.parse(raw);
+    if (typeof saved.miniGame === "boolean") settings.miniGame = saved.miniGame;
+    if ([4, 6, 9].includes(saved.gameSize)) settings.gameSize = saved.gameSize;
+    if (typeof saved.keepAwake === "boolean") settings.keepAwake = saved.keepAwake;
+    if (typeof saved.lostSound === "boolean") settings.lostSound = saved.lostSound;
+    if (["stops", "distance"].includes(saved.alarmMode)) settings.alarmMode = saved.alarmMode;
+    if ([1, 2, 3].includes(saved.alarmStops)) settings.alarmStops = saved.alarmStops;
+    if ([500, 1000, 2000].includes(saved.alarmMeters)) settings.alarmMeters = saved.alarmMeters;
+  }
+} catch (e) {}
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+
+const settingsOverlay = $("settingsOverlay"), optGame = $("optGame"), optSize = $("optSize");
+function syncSettingsUi() {
+  optGame.checked = settings.miniGame;
+  optSize.value = String(settings.gameSize);
+  $("optAwake").checked = settings.keepAwake;
+  $("optLostSound").checked = settings.lostSound;
+  $("optAlarmMode").value = settings.alarmMode;
+  $("optAlarmStops").value = String(settings.alarmStops);
+  $("optAlarmMeters").value = String(settings.alarmMeters);
+  $("rowAlarmStops").style.display = settings.alarmMode === "stops" ? "" : "none";
+  $("rowAlarmMeters").style.display = settings.alarmMode === "distance" ? "" : "none";
+  $("alarmModeDesc").textContent = settings.alarmMode === "stops"
+    ? "駅数：目的地の何駅前から鳴らすかを選びます。"
+    : "距離：GPSの直線距離で判定します。線路が大きく曲がる区間では、実際の道のりと差が出ます。";
+  $("rowSize").style.opacity = settings.miniGame ? "1" : ".45";
+  optSize.disabled = !settings.miniGame;
+}
+$("settingsButton").addEventListener("click", () => { syncSettingsUi(); settingsOverlay.hidden = false; });
+$("settingsClose").addEventListener("click", () => { settingsOverlay.hidden = true; });
+settingsOverlay.addEventListener("click", e => { if (e.target === settingsOverlay) settingsOverlay.hidden = true; });
+optGame.addEventListener("change", () => { settings.miniGame = optGame.checked; saveSettings(); syncSettingsUi(); });
+function onAlarmSettingChange() {
+  saveSettings(); syncSettingsUi();
+  if (gpsWatchId === null) update(); else checkAlarmTrigger();
+}
+$("optAlarmMode").addEventListener("change", () => { settings.alarmMode = $("optAlarmMode").value; onAlarmSettingChange(); });
+$("optAlarmStops").addEventListener("change", () => { settings.alarmStops = Number($("optAlarmStops").value); onAlarmSettingChange(); });
+$("optAlarmMeters").addEventListener("change", () => { settings.alarmMeters = Number($("optAlarmMeters").value); onAlarmSettingChange(); });
+$("optLostSound").addEventListener("change", () => { settings.lostSound = $("optLostSound").checked; saveSettings(); });
+$("optAwake").addEventListener("change", () => {
+  settings.keepAwake = $("optAwake").checked; saveSettings();
+  if (gpsWatchId !== null) { if (settings.keepAwake) acquireWakeLock(); else releaseWakeLock(); }
+});
+optSize.addEventListener("change", () => { settings.gameSize = Number(optSize.value); saveSettings(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { settingsOverlay.hidden = true; if (!gameOverlay.hidden) closeGame(); }
+});
+
+/* ---------- アラーム停止ミニゲーム：数字を1から順にタップ ---------- */
+const gameOverlay = $("gameOverlay"), gameGrid = $("gameGrid"), gameNext = $("gameNext"), gameMsg = $("gameMsg");
+let gameNextNum = 1, gameLocked = false;
+
+function buildGame() {
+  const n = settings.gameSize;
+  gameNextNum = 1; gameLocked = false;
+  const nums = Array.from({ length: n }, (_, i) => i + 1);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [nums[i], nums[j]] = [nums[j], nums[i]];
+  }
+  gameGrid.innerHTML = "";
+  gameGrid.style.gridTemplateColumns = `repeat(${n === 4 ? 2 : 3}, 1fr)`;
+  nums.forEach(v => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "game-tile"; b.textContent = v;
+    b.addEventListener("click", () => onTile(v, b));
+    gameGrid.appendChild(b);
+  });
+  gameNext.textContent = "1";
+  gameMsg.textContent = ""; gameMsg.className = "game-msg";
+}
+function onTile(v, b) {
+  if (gameLocked) return;
+  if (v === gameNextNum) {
+    b.classList.add("done"); b.disabled = true;
+    gameNextNum++;
+    if (gameNextNum > settings.gameSize) {
+      gameLocked = true;
+      gameMsg.className = "game-msg"; gameMsg.textContent = "クリア！アラームを止めます";
+      recordClear();
+      setTimeout(() => { closeGame(); doStopAlarm(); }, 450);
+    } else {
+      gameNext.textContent = String(gameNextNum);
+    }
+  } else {
+    gameLocked = true;
+    gameMsg.className = "game-msg bad"; gameMsg.textContent = "違います！最初からやり直し";
+    gameGrid.classList.remove("shake"); void gameGrid.offsetWidth; gameGrid.classList.add("shake");
+    if (navigator.vibrate) navigator.vibrate(120);
+    setTimeout(buildGame, 700);
+  }
+}
+function openGame() { buildGame(); gameOverlay.hidden = false; }
+function closeGame() { gameOverlay.hidden = true; }
+/* ---------- クリア回数とランキング（友達とはコードを交換して比べる） ---------- */
+const STATS_KEY = "nezame.stats.v1", FRIENDS_KEY = "nezame.friends.v1", CODE_PREFIX = "NZM1:";
+function loadJson(k, d) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
+function saveJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+// 外から来た値（コード・保存データ）は信用せず、必ずここで整える
+function sanitizeEntry(o) {
+  if (!o || typeof o !== "object" || typeof o.id !== "string" || !o.id || o.id.length > 40) return null;
+  const name = String(o.name == null ? "" : o.name).replace(/\s+/g, " ").trim().slice(0, 12) || "名無し";
+  const clears = Number.isInteger(o.clears) && o.clears >= 0 && o.clears <= 1000000 ? o.clears : null;
+  if (clears === null) return null;
+  const t = Number.isFinite(o.t) && o.t > 0 ? o.t : 0;
+  return { id: o.id, name, clears, t };
+}
+const stats = (() => {
+  const saved = loadJson(STATS_KEY, {});
+  const clean = sanitizeEntry({ id: saved && saved.id || "u" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+    name: saved && saved.name, clears: saved && saved.clears, t: saved && saved.t }) ||
+    { id: "u" + Math.random().toString(36).slice(2, 10), name: "", clears: 0, t: 0 };
+  if (!saved || !saved.name) clean.name = "";
+  return clean;
+})();
+let friends = (Array.isArray(loadJson(FRIENDS_KEY, [])) ? loadJson(FRIENDS_KEY, []) : []).map(sanitizeEntry).filter(Boolean);
+function saveStats() { saveJson(STATS_KEY, stats); }
+function saveFriends() { saveJson(FRIENDS_KEY, friends); }
+saveStats();
+function recordClear() { stats.clears += 1; stats.t = Date.now(); saveStats(); }
+
+function makeCode() {
+  const o = { v: 1, id: stats.id, n: stats.name || "名無し", c: stats.clears, t: stats.t };
+  return CODE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+}
+function parseCode(text) {
+  const t = String(text).replace(/\s+/g, "");
+  if (!t.startsWith(CODE_PREFIX)) return null;
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(CODE_PREFIX.length)))));
+    return sanitizeEntry({ id: o.id, name: o.n, clears: o.c, t: o.t });
+  } catch (e) { return null; }
+}
+function fmtDate(t) {
+  if (!t) return "";
+  const d = new Date(t);
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+const rankOverlay = $("rankOverlay"), rankList = $("rankList"), rankMsg = $("rankMsg"), myNameInput = $("myName");
+function setRankMsg(text, bad) { rankMsg.textContent = text; rankMsg.className = "rank-msg" + (bad ? " bad" : ""); }
+function renderRanking() {
+  $("myClears").textContent = stats.clears;
+  $("myCode").value = makeCode();
+  const rows = [{ ...stats, name: stats.name || "あなた", me: true }, ...friends.map(f => ({ ...f, me: false }))];
+  rows.sort((a, b) => b.clears - a.clears || (a.t || Infinity) - (b.t || Infinity));
+  rankList.innerHTML = "";
+  rows.forEach((r, i) => {
+    const rank = rows.findIndex(x => x.clears === r.clears) + 1;   // 同じ回数は同順位
+    const li = document.createElement("li");
+    li.className = "rank-row" + (r.me ? " me" : "");
+    li.innerHTML = '<div class="rank-no"></div><div class="rank-name"><span></span><small></small></div><div class="rank-score"><span></span><small>回</small></div>';
+    li.querySelector(".rank-no").textContent = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank;
+    li.querySelector(".rank-name span").textContent = r.name + (r.me ? "（自分）" : "");
+    li.querySelector(".rank-name small").textContent = r.me ? "" : (r.t ? fmtDate(r.t) + " 時点" : "記録なし");
+    li.querySelector(".rank-score span").textContent = r.clears;
+    if (!r.me) {
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "secondary rank-del"; del.textContent = "削除";
+      del.addEventListener("click", () => {
+        friends = friends.filter(f => f.id !== r.id); saveFriends(); setRankMsg(""); renderRanking();
+      });
+      li.appendChild(del);
+    }
+    rankList.appendChild(li);
+  });
+}
+$("rankButton").addEventListener("click", () => { myNameInput.value = stats.name; setRankMsg(""); renderRanking(); rankOverlay.hidden = false; });
+$("rankClose").addEventListener("click", () => { rankOverlay.hidden = true; });
+rankOverlay.addEventListener("click", e => { if (e.target === rankOverlay) rankOverlay.hidden = true; });
+myNameInput.addEventListener("input", () => {
+  stats.name = myNameInput.value.replace(/\s+/g, " ").trim().slice(0, 12);
+  saveStats(); renderRanking();
+});
+$("addFriend").addEventListener("click", () => {
+  const box = $("friendCode");
+  const entry = parseCode(box.value);
+  if (!entry) { setRankMsg("コードを読み取れませんでした。「NZM1:」で始まるコードを全部貼り付けてください。", true); return; }
+  if (entry.id === stats.id) { setRankMsg("これは自分の記録コードです。友達のコードを貼り付けてください。", true); return; }
+  const idx = friends.findIndex(f => f.id === entry.id);
+  if (idx >= 0) {
+    if (entry.t < friends[idx].t) { setRankMsg("すでに、より新しい記録が登録されています。", true); return; }
+    friends[idx] = entry; setRankMsg(`${entry.name}さんの記録を更新しました（${entry.clears}回）。`);
+  } else {
+    friends.push(entry); setRankMsg(`${entry.name}さんを追加しました（${entry.clears}回）。`);
+  }
+  saveFriends(); box.value = ""; renderRanking();
+});
+$("copyCode").addEventListener("click", async () => {
+  const box = $("myCode"); box.value = makeCode();
+  try { await navigator.clipboard.writeText(box.value); setRankMsg("コードをコピーしました。LINEなどで友達に送ってください。"); }
+  catch (e) {
+    box.focus(); box.select();
+    try { document.execCommand("copy"); setRankMsg("コードをコピーしました。LINEなどで友達に送ってください。"); }
+    catch (e2) { setRankMsg("自動コピーできませんでした。上のコードを長押しして、手動でコピーしてください。", true); }
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") rankOverlay.hidden = true; });
+
+/* ---------- よく使うルートの保存（乗車駅・降車駅・路線をセットで） ---------- */
+const ROUTES_KEY = "nezame.routes.v1", MAX_ROUTES = 10;
+function sanitizeRoute(o) {
+  if (!o || typeof o !== "object") return null;
+  const okId = v => Number.isInteger(v) && v >= 0 && v < STATIONS.length;
+  if (!okId(o.bid) || !okId(o.did) || o.bid === o.did) return null;
+  if (typeof o.bn !== "string" || !o.bn || typeof o.dn !== "string" || !o.dn || typeof o.line !== "string" || !o.line) return null;
+  return {
+    id: typeof o.id === "string" && o.id ? o.id.slice(0, 30) : "r" + Math.random().toString(36).slice(2, 10),
+    bid: o.bid, did: o.did, bn: o.bn.slice(0, 30), dn: o.dn.slice(0, 30), line: o.line.slice(0, 40),
+    used: Number.isFinite(o.used) ? o.used : 0
+  };
+}
+let savedRoutes = (() => {
+  const r = loadJson(ROUTES_KEY, []);
+  return Array.isArray(r) ? r.map(sanitizeRoute).filter(Boolean).slice(0, MAX_ROUTES) : [];
+})();
+function saveRoutes() { saveJson(ROUTES_KEY, savedRoutes); }
+const routesMsg = $("routesMsg");
+function setRoutesMsg(text, bad) { routesMsg.textContent = text; routesMsg.className = "rank-msg" + (bad ? " bad" : ""); }
+// 保存した駅番号がデータ更新でずれても、駅名で探し直す
+function resolveStation(id, name) {
+  const s = STATIONS[id];
+  return s && s.n === name ? s : (STATIONS.find(x => x.n === name) || null);
+}
+function saveCurrentRoute() {
+  const r = currentRoute();
+  if (!r || !boarding || !dest) return;
+  if (savedRoutes.some(x => x.bid === boarding.id && x.did === dest.id && x.line === r.line.name)) {
+    setRoutesMsg("このルートはすでに保存されています。", true); return;
+  }
+  if (savedRoutes.length >= MAX_ROUTES) {
+    setRoutesMsg(`保存できるのは${MAX_ROUTES}件までです。使わないルートを削除してください。`, true); return;
+  }
+  savedRoutes.unshift({
+    id: "r" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+    bid: boarding.id, did: dest.id, bn: boarding.n, dn: dest.n, line: r.line.name, used: Date.now()
+  });
+  saveRoutes(); renderRoutes();
+  setRoutesMsg(`「${boarding.n} → ${dest.n}」を保存しました。`);
+  $("savedTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function loadRoute(r, start) {
+  const b = resolveStation(r.bid, r.bn), d = resolveStation(r.did, r.dn);
+  if (!b || !d) { setRoutesMsg("保存した駅がデータに見つかりませんでした。", true); return; }
+  confirmBoarding(b); confirmDestination(d);
+  const idx = routeOptions.findIndex(o => o.line.name === r.line);
+  if (idx < 0) { setRoutesMsg("保存した路線がデータに見つかりませんでした。駅を選び直してください。", true); return; }
+  stopAlarmSound(); alarmNeedsDismissal = false; alarmStopped = false;
+  routeSel = idx; currentIndex = 0;
+  renderRoutePanel(); update();
+  r.used = Date.now();
+  savedRoutes.sort((x, y) => y.used - x.used);
+  saveRoutes(); renderRoutes();
+  setRoutesMsg(start ? "" : `「${r.bn} → ${r.dn}」を読み込みました。`);
+  if (start) {
+    startGpsTracking();
+    $("progressCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function renderRoutes() {
+  const box = $("routesList");
+  box.innerHTML = "";
+  if (savedRoutes.length === 0) {
+    const p = document.createElement("div");
+    p.className = "fine"; p.style.marginTop = "0";
+    p.textContent = "乗車駅と降車駅、路線を選ぶと出てくる「☆ このルートを保存」を押すと、ここに並びます。通勤・通学のルートを保存しておくと便利です。";
+    box.appendChild(p); return;
+  }
+  savedRoutes.forEach(r => {
+    const item = document.createElement("div");
+    item.className = "route-item";
+    item.innerHTML = '<div class="nm"></div><div class="sub"></div><div class="route-actions"><button type="button" class="primary go">▶ 追跡を開始</button><button type="button" class="secondary load">読み込む</button><button type="button" class="secondary del">削除</button></div>';
+    item.querySelector(".nm").textContent = `${r.bn} → ${r.dn}`;
+    item.querySelector(".sub").textContent = r.line;
+    item.querySelector(".go").addEventListener("click", () => loadRoute(r, true));
+    item.querySelector(".load").addEventListener("click", () => loadRoute(r, false));
+    item.querySelector(".del").addEventListener("click", () => {
+      savedRoutes = savedRoutes.filter(x => x.id !== r.id);
+      saveRoutes(); renderRoutes(); setRoutesMsg("削除しました。");
+    });
+    box.appendChild(item);
+  });
+}
+renderRoutes();
+
+$("gameCancel").addEventListener("click", () => { closeGame(); doStopAlarm(); });
+
+stopAlarmButton.addEventListener("click", () => {
+  if (settings.miniGame) openGame();
+  else doStopAlarm();
+});
+
+// 路線・駅を変更した場合は、古い追跡状態を解除する。
+const originalRefreshRoute = refreshRoute;
+refreshRoute = function() {
+  if (gpsWatchId !== null) stopGpsTracking();
+  alarmHasTriggered = false;
+  distanceAlarmReached = false; distanceHits = 0;
+  originalRefreshRoute();
+};
+
+// デモ操作で1駅前に入った場合も、画面を開いている間は音を鳴らす。
+const originalUpdate = update;
+update = function() {
+  originalUpdate();
+  const urgent = app.classList.contains("urgent");
+  if (urgent) {
+    $("alarmTitle").textContent = "目的地に着きました！降りてください！";
+    $("alarmSub").textContent = "アラームが止まっていません。電車が赤く光っています";
+  } else {
+    $("alarmTitle").textContent = "まもなく目的地です！";
+    $("alarmSub").textContent = "電車が青く光って拡大・縮小を繰り返しています";
+  }
+  if (alarmSoundTimer && urgent !== alarmSoundUrgent) {
+    stopAlarmSound();
+    startAlarmSound(urgent);
+    if (urgent && navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 120, 60, 300]);
+  }
+  if (gpsWatchId === null && !alarmStopped &&
+      isAlarmZone(getStations().length - 1 - currentIndex)) {
+    // 手動デモ時も、開始ボタンでAudioContextが有効になった後なら鳴らす。
+    if (audioContext && !alarmHasTriggered) {
+      alarmHasTriggered = true;
+      startAlarmSound();
+    }
+  }
+};
+
+// ページが非表示になった場合の注意表示。Web版ではバックグラウンド動作を保証できない。
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && gpsWatchId !== null) {
+    gpsLiveStatus.textContent = "画面が非表示です。GPSやアラームが停止・遅延する可能性があります。";
+  }
+});
+
+renderRoutePanel();
+update();
+</script>
+</body>
+</html>
