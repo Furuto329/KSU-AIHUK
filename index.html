@@ -420,6 +420,8 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
       <span id="alarmSub">電車が青く光って拡大・縮小を繰り返しています</span>
     </div>
 
+    <div class="msg warn" id="audioWarn" role="alert">🔇 音を出せない状態です。画面を1回タップすると鳴り始めます。それでも鳴らないときは、端末の音量とマナーモード（消音）を確認してください。</div>
+
     <div class="controls">
       <button class="primary" id="nextButton">次の駅へ進む →</button>
       <button class="secondary" id="resetButton">最初からやり直す</button>
@@ -481,6 +483,10 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
         <option value="1000">約1km</option>
         <option value="2000">約2km</option>
       </select>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-name">音のテスト</div><div class="setting-desc" id="soundTestMsg">アラーム音を1回鳴らして確認します。聞こえないときは、端末の音量とマナーモード（消音）を確認してください。</div></div>
+      <button class="secondary" id="soundTest" type="button" style="flex:none">鳴らす</button>
     </div>
     <label class="setting-row" for="optLostSound">
       <div><div class="setting-name">GPSが途切れたら音と振動で知らせる</div><div class="setting-desc">GPSの位置が約40秒以上更新されないと、画面の警告に加えて短い警告音と振動を出します（その後は1分ごと）。アラームが鳴っている間は鳴りません。</div></div>
@@ -1061,13 +1067,45 @@ const gpsLiveStatus = $("gpsLiveStatus");
 function ensureAudio() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return false;
+  // iPhoneのマナーモード（消音）でも鳴るよう、再生用の扱いにする（対応ブラウザのみ）
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   if (!audioContext) audioContext = new AudioCtx();
-  if (audioContext.state === "suspended") audioContext.resume();
+  // suspended のほか、iOSの interrupted も含め、動いていなければ再開を試みる
+  if (audioContext.state !== "running") { try { audioContext.resume().catch(() => {}); } catch (e) {} }
   return true;
+}
+// 画面のどこかを触るたびに音を使える状態にしておく（ブラウザは操作がないと音を出させないため）。
+function unlockAudio() {
+  const wasRunning = audioContext && audioContext.state === "running";
+  if (!ensureAudio()) return;
+  if (wasRunning) return;
+  try {   // 無音を1回再生して、iOSの制限を解除する
+    const src = audioContext.createBufferSource();
+    src.buffer = audioContext.createBuffer(1, 1, 22050);
+    src.connect(audioContext.destination);
+    src.start(0);
+  } catch (e) {}
+}
+["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && audioContext && audioContext.state !== "running") { try { audioContext.resume().catch(() => {}); } catch (e) {} }
+});
+
+// 音を出せる状態か確認する。出せないときは画面に案内を出し、次の操作で再開できるようにする。
+function setAudioBlocked(blocked) {
+  const el = $("audioWarn");
+  if (el) el.style.display = blocked ? "block" : "none";
+}
+function audioReady() {
+  if (!audioContext) ensureAudio();
+  if (audioContext && audioContext.state === "running") { setAudioBlocked(false); return true; }
+  if (audioContext) { try { audioContext.resume().catch(() => {}); } catch (e) {} }
+  setAudioBlocked(true);
+  return false;
 }
 
 function playAlarmTone() {
-  if (!audioContext || audioContext.state !== "running") return;
+  if (!audioReady()) return;
   const now = audioContext.currentTime;
   [880, 1175].forEach((frequency, i) => {
     const osc = audioContext.createOscillator();
@@ -1086,7 +1124,7 @@ function playAlarmTone() {
 
 // 到着後もアラーム未停止のときの、焦らせる音（高め・速い4連ビープ）
 function playUrgentTone() {
-  if (!audioContext || audioContext.state !== "running") return;
+  if (!audioReady()) return;
   const now = audioContext.currentTime;
   [1319, 1760, 1319, 1760].forEach((frequency, i) => {
     const osc = audioContext.createOscillator();
@@ -1118,6 +1156,7 @@ function stopAlarmSound() {
     clearInterval(alarmSoundTimer);
     alarmSoundTimer = null;
   }
+  setAudioBlocked(false);
 }
 
 function triggerGpsAlarm() {
@@ -1229,7 +1268,7 @@ function renderQuality(level, text, detail) {
   gpsQualityEl.dataset.level = level; gqLevel.textContent = text; gqDetail.textContent = detail;
 }
 function playLostTone() {
-  if (!audioContext || audioContext.state !== "running") return;
+  if (!audioReady()) return;
   const now = audioContext.currentTime;
   [660, 494, 660, 494].forEach((frequency, i) => {
     const osc = audioContext.createOscillator(), gain = audioContext.createGain();
@@ -1443,6 +1482,17 @@ function onAlarmSettingChange() {
 $("optAlarmMode").addEventListener("change", () => { settings.alarmMode = $("optAlarmMode").value; onAlarmSettingChange(); });
 $("optAlarmStops").addEventListener("change", () => { settings.alarmStops = Number($("optAlarmStops").value); onAlarmSettingChange(); });
 $("optAlarmMeters").addEventListener("change", () => { settings.alarmMeters = Number($("optAlarmMeters").value); onAlarmSettingChange(); });
+$("soundTest").addEventListener("click", async () => {
+  const msg = $("soundTestMsg");
+  ensureAudio();
+  try { if (audioContext) await audioContext.resume(); } catch (e) {}
+  if (audioContext && audioContext.state === "running") {
+    playAlarmTone();
+    msg.textContent = "鳴らしました。聞こえない場合は、端末の音量とマナーモード（消音）を確認してください。";
+  } else {
+    msg.textContent = "音を出せませんでした。ページを再読み込みして、もう一度押してください。ブラウザの設定でサイトの音が禁止されていないかも確認してください。";
+  }
+});
 $("optLostSound").addEventListener("change", () => { settings.lostSound = $("optLostSound").checked; saveSettings(); });
 $("optAwake").addEventListener("change", () => {
   settings.keepAwake = $("optAwake").checked; saveSettings();
@@ -1726,7 +1776,8 @@ update = function() {
   if (gpsWatchId === null && !alarmStopped &&
       isAlarmZone(getStations().length - 1 - currentIndex)) {
     // 手動デモ時も、開始ボタンでAudioContextが有効になった後なら鳴らす。
-    if (audioContext && !alarmHasTriggered) {
+    ensureAudio();
+    if (!alarmHasTriggered) {
       alarmHasTriggered = true;
       startAlarmSound();
     }
