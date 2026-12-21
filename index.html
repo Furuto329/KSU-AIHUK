@@ -1183,30 +1183,29 @@ function handleGpsPosition(position) {
   }
 
   const accuracyText = `GPS精度：約${Math.round(accuracy)}m`;
-  if (accuracy > 800) {
-    gpsLiveStatus.textContent = `${accuracyText}。精度が低いため駅の自動判定を保留しています。`;
-    return;
-  }
+  const lowAccuracy = accuracy > 200;   // 地下鉄などで誤差が大きいとき
 
-  // 距離モード：目的地までの直線距離が設定値以内に2回連続で入ったらアラーム
-  if (distanceModeActive() && !distanceAlarmReached) {
+  // 距離モード：目的地までの直線距離が設定値以内に2回連続で入ったらアラーム（誤差が大きい測位は使わない）
+  if (accuracy <= 800 && distanceModeActive() && !distanceAlarmReached) {
     const dd = distanceM(latitude, longitude, dest.lat, dest.lng);
     distanceHits = dd <= settings.alarmMeters ? distanceHits + 1 : 0;
     if (distanceHits >= 2) distanceAlarmReached = true;
   }
   checkAlarmTrigger();
 
-  // 現在駅より先の駅だけを判定対象にする。近い駅に複数回入ったら進行。
-  const candidates = route.ids
+  // 路線上でいちばん近い駅を探す。それが現在駅より先なら、そこまで進んだとみなす（戻ることはしない）。
+  // 誤差が大きいときは、誤差の分だけ判定範囲を広げ、測位1回で進める。
+  const nearest = route.ids
     .map((stationId, routeIndex) => ({
       stationId,
       routeIndex,
       distance: distanceM(latitude, longitude, STATIONS[stationId].lat, STATIONS[stationId].lng)
     }))
-    .filter(item => item.routeIndex > currentIndex && item.distance <= 450)
-    .sort((a, b) => a.distance - b.distance);
+    .sort((a, b) => a.distance - b.distance)[0];
+  const limit = 450 + (lowAccuracy ? Math.min(accuracy, 3000) : 0);
+  const needHits = lowAccuracy ? 1 : 2;
 
-  if (candidates.length === 0) {
+  if (!nearest || nearest.distance > limit || nearest.routeIndex <= currentIndex) {
     proximityStationId = null;
     proximityHits = 0;
     const nearestNext = route.ids[currentIndex + 1];
@@ -1218,7 +1217,7 @@ function handleGpsPosition(position) {
     return;
   }
 
-  const closest = candidates[0];
+  const closest = nearest;
   if (closest.stationId === proximityStationId) {
     proximityHits += 1;
   } else {
@@ -1227,10 +1226,9 @@ function handleGpsPosition(position) {
   }
 
   const station = STATIONS[closest.stationId];
-  gpsLiveStatus.textContent = `${accuracyText} ／ ${station.n}駅付近を確認中（${proximityHits}/2）`;
+  gpsLiveStatus.textContent = `${accuracyText} ／ ${station.n}駅付近を確認中（${proximityHits}/${needHits}）`;
 
-  // 連続2回の測位で同じ駅の半径450m以内なら、そこまで進んだとみなす。
-  if (proximityHits >= 2 && closest.routeIndex > currentIndex) {
+  if (proximityHits >= needHits && closest.routeIndex > currentIndex) {
     currentIndex = closest.routeIndex;
     proximityStationId = null;
     proximityHits = 0;
@@ -1242,7 +1240,9 @@ function handleGpsPosition(position) {
       // 目的地に到着してもアラーム音・停止ボタンはユーザーが止めるまで維持する。
       gpsLiveStatus.textContent = "目的地付近です。降車してください。アラーム停止ボタンを押すまで通知は残ります。";
     } else if (!(alarmHasTriggered && !alarmStopped)) {
-      gpsLiveStatus.textContent = `${station.n}駅付近を通過したと判定しました。${accuracyText}`;
+      gpsLiveStatus.textContent = lowAccuracy
+        ? `${station.n}駅付近と推定して進めました（${accuracyText}・誤差が大きいため目安です）`
+        : `${station.n}駅付近を通過したと判定しました。${accuracyText}`;
     }
   }
 }
