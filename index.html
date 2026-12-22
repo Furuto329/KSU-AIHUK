@@ -74,6 +74,9 @@ header { display:flex; justify-content:space-between; align-items:center; flex-w
 .dot { width:15px; height:15px; border-radius:50%; background:#fff; border:4px solid #8ebce9; box-shadow:0 0 0 4px rgba(97,166,230,.12); z-index:2; }
 .station.current .dot { width:22px; height:22px; border:5px solid #1479e8; box-shadow:0 0 0 6px rgba(36,137,237,.16); }
 .station.destination .dot { border-color:#1677e8; background:#1677e8; }
+.station.transfer .dot { border-color:#f0a020; background:#ffd37a; }
+.station.transfer .station-name::after { content:"乗換"; display:block; margin:2px auto 0; width:max-content; padding:1px 6px; border-radius:8px; background:#fff1d6; color:#b57800; font-size:9px; font-weight:800; }
+.transfer-info { margin-top:6px; font-size:12.5px; font-weight:700; color:#b57800; background:#fff7e6; border:1px solid #f6dca8; border-radius:12px; padding:8px 12px; display:none; line-height:1.6; }
 .station-name { font-size:11px; color:#73869b; white-space:nowrap; font-weight:650; }
 .station.current .station-name { color:#126ed5; font-size:13px; font-weight:850; }
 .station.destination .station-name { color:#126ed5; }
@@ -274,6 +277,57 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
 .gps-lost.show { display:block; animation:lostBlink 1.4s ease-in-out infinite; }
 @keyframes lostBlink { 0%,100% { box-shadow:0 0 0 rgba(232,163,23,0); } 50% { box-shadow:0 0 18px rgba(232,163,23,.55); } }
 
+/* ===== ミニゲーム各種 ===== */
+.game-kind { flex:none; font-size:11px; font-weight:800; color:#126ed5; background:#e4f2ff; border-radius:12px; padding:4px 10px; }
+.chips { display:flex; flex-wrap:wrap; margin-top:6px; }
+.ear-list { margin:4px 0 8px; padding-left:20px; font-size:14px; line-height:1.9; font-weight:600; }
+.ear-battery { font-size:12.5px; font-weight:700; line-height:1.7; color:#526b84; background:#f2f8ff; border-radius:12px; padding:10px 12px; }
+.ear-battery.warn { color:#9a5b00; background:#fff3d6; }
+.chip { display:inline-flex; gap:6px; align-items:center; padding:8px 12px; margin:4px 6px 0 0; border:1px solid #c9e1fa; border-radius:20px; background:#f6faff; font-size:13px; font-weight:700; cursor:pointer; }
+.chip input { accent-color:#1677e8; width:16px; height:16px; }
+.math-prog, .diff-label { text-align:center; font-size:12px; font-weight:700; color:#6d8299; margin:2px 0 6px; }
+.math-q { text-align:center; font-size:36px; font-weight:850; color:#126ed5; margin:6px 0 14px; letter-spacing:1px; }
+.math-choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.math-choice { padding:18px 0; font-size:28px; font-weight:850; color:#126ed5; background:#e8f3ff; border:2px solid #b9d9f8; border-radius:18px; }
+.color-target { width:88px; height:88px; margin:4px auto 6px; border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 2px #cfe0f2, 0 6px 16px rgba(30,70,120,.18); }
+.color-opts { display:grid; gap:10px; margin-top:10px; }
+.color-opt { aspect-ratio:1.35; padding:0; border-radius:16px; border:3px solid #fff; box-shadow:0 0 0 2px #cfe0f2; }
+.diff-svg { width:100%; display:block; background:#fff; border:2px solid #d3e5f8; border-radius:14px; touch-action:manipulation; }
+.diff-svg.shake { animation:shake .35s; }
+.game-body-shake { animation:shake .35s; }
+
+/* ===== スライム育成 ===== */
+.slime-card { align-items:center; }
+.slime-hero { flex:none; width:112px; height:112px; }
+.slime-hero svg { width:100%; height:100%; overflow:visible; animation:slimeBob 2.4s ease-in-out infinite; transform-origin:50% 100%; }
+.slime-hero.big { width:170px; height:170px; margin:6px auto 0; }
+@keyframes slimeBob { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.04,.96); } }
+.slime-info { flex:1; min-width:0; }
+.slime-stage { font-size:17px; font-weight:850; color:#126ed5; line-height:1.3; margin-bottom:4px; overflow-wrap:anywhere; }
+.evo-bar { height:10px; border-radius:10px; background:#d8e9fa; overflow:hidden; margin-top:8px; }
+.evo-bar i { display:block; height:100%; width:0; border-radius:10px; background:linear-gradient(90deg,#6cc6f5,#1677e8); transition:width .4s; }
+.evo-text { font-size:11.5px; color:#6d8299; margin-top:6px; line-height:1.6; font-weight:600; }
+.name-row { margin-top:12px; }
+.dex { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.dex-item { text-align:center; padding:6px 2px 8px; border-radius:14px; background:#f2f8ff; border:1px solid #e0edfa; }
+.dex-item .ic { width:52px; height:52px; margin:0 auto; }
+.dex-item .ic svg { width:100%; height:100%; }
+.dex-item .nm { font-size:9px; font-weight:700; color:#526b84; line-height:1.35; margin-top:2px; min-height:2.7em; }
+.dex-item .need { font-size:10px; color:#8a9bb0; font-weight:700; }
+.dex-item.locked .ic, .rank-slime.silhouette { filter:brightness(0); opacity:.22; }
+.dex-item.locked .nm { color:#9aabbd; }
+.dex-item.now { border-color:#8bc5ff; background:#e4f2ff; }
+.rank-name small { white-space:pre-line; }
+.dex-item .nm { letter-spacing:-.03em; }
+.rank-slime { width:46px; height:46px; flex:none; }
+.rank-slime svg { width:100%; height:100%; }
+.evo-overlay { z-index:70; }
+.evo-sheet { text-align:center; }
+.evo-title { font-size:20px; font-weight:850; color:#126ed5; }
+.evo-name { font-size:19px; font-weight:850; margin-top:6px; }
+.evo-sheet .evo-text { font-size:12.5px; }
+@media (prefers-reduced-motion:reduce) { .slime-hero svg { animation:none; } }
+
 @media (prefers-reduced-motion:reduce) {
   *,*:before,*:after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
@@ -380,6 +434,7 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
     <div class="count-row"><div class="count" id="remaining">4</div><div class="count-unit">駅</div></div>
     <div class="destination">目的地：<strong id="destinationName">目的地駅</strong></div>
     <div class="destination" id="routeLineLabel"></div>
+    <div class="transfer-info" id="transferInfo"></div>
 
     <section class="card route-card">
       <div class="route-head"><strong>現在のルート</strong><span>右方向へ進行中 →</span></div>
@@ -420,6 +475,8 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
       <span id="alarmSub">電車が青く光って拡大・縮小を繰り返しています</span>
     </div>
 
+    <div class="msg warn" id="muteBanner" role="alert" style="display:none"><span id="muteText"></span><button class="secondary" id="unmuteBtn" type="button" style="margin-top:8px;padding:8px 14px;font-size:13px;display:block">音を戻す</button></div>
+    <div class="msg warn" id="batteryWarn" role="alert" style="display:none"></div>
     <div class="msg warn" id="audioWarn" role="alert">🔇 音を出せない状態です。画面を1回タップすると鳴り始めます。それでも鳴らないときは、端末の音量とマナーモード（消音）を確認してください。</div>
 
     <div class="controls">
@@ -454,12 +511,22 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
       <input type="checkbox" id="optGame" class="switch">
     </label>
     <div class="setting-row" id="rowSize">
-      <div><div class="setting-name">ミニゲームの難しさ</div><div class="setting-desc">数字を小さい順にタップするゲームです。</div></div>
+      <div><div class="setting-name">ミニゲームの難しさ</div><div class="setting-desc">すべてのゲームに共通です。</div></div>
       <select id="optSize">
-        <option value="4">かんたん（4個）</option>
-        <option value="6">ふつう（6個）</option>
-        <option value="9">むずかしい（9個）</option>
+        <option value="4">かんたん</option>
+        <option value="6">ふつう</option>
+        <option value="9">むずかしい</option>
       </select>
+    </div>
+    <div class="setting-row" id="rowGames" style="display:block">
+      <div class="setting-name">出題するミニゲーム</div>
+      <div class="setting-desc">チェックしたゲームの中から、毎回ランダムに出題されます（1つは必ず選びます）。色合わせは色の見分けが必要なので、苦手な場合はオフにしてください。</div>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" data-game="tap"> 数字タップ</label>
+        <label class="chip"><input type="checkbox" data-game="math"> 計算</label>
+        <label class="chip"><input type="checkbox" data-game="color"> 色合わせ</label>
+        <label class="chip"><input type="checkbox" data-game="diff"> 間違い探し</label>
+      </div>
     </div>
     <div class="setting-row">
       <div><div class="setting-name">アラームのタイミング</div><div class="setting-desc" id="alarmModeDesc"></div></div>
@@ -488,36 +555,66 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
       <div><div class="setting-name">音のテスト</div><div class="setting-desc" id="soundTestMsg">アラーム音を1回鳴らして確認します。聞こえないときは、端末の音量とマナーモード（消音）を確認してください。</div></div>
       <button class="secondary" id="soundTest" type="button" style="flex:none">鳴らす</button>
     </div>
+    <div class="setting-row">
+      <label for="optVibrate" style="flex:1;cursor:pointer"><div class="setting-name">振動</div><div class="setting-desc" id="vibrateDesc"></div></label>
+      <button class="secondary" id="vibrateTest" type="button" style="flex:none;padding:9px 12px;font-size:13px">ためす</button>
+      <input type="checkbox" id="optVibrate" class="switch">
+    </div>
+    <label class="setting-row" for="optEarphone">
+      <div><div class="setting-name">🎧 イヤホンモード</div><div class="setting-desc">GPS追跡を始める前に、イヤホンの接続と電池の確認を出します。「音なし」を選ぶと、振動と画面だけで知らせます。追跡中にイヤホンが外れたことを検知できた場合も、自動で音を止めて警告します（AndroidのChromeなど一部の端末のみ。iPhoneでは検知できません）。スマホの電池が少ないときの警告も出します（Androidのみ）。</div></div>
+      <input type="checkbox" id="optEarphone" class="switch">
+    </label>
     <label class="setting-row" for="optLostSound">
-      <div><div class="setting-name">GPSが途切れたら音と振動で知らせる</div><div class="setting-desc">GPSの位置が約40秒以上更新されないと、画面の警告に加えて短い警告音と振動を出します（その後は1分ごと）。アラームが鳴っている間は鳴りません。</div></div>
+      <div><div class="setting-name">GPSが途切れたら音で知らせる</div><div class="setting-desc">GPSの位置が約40秒以上更新されないと、画面の警告に加えて短い警告音（振動がオンなら振動も）を出します（その後は1分ごと）。アラームが鳴っている間は鳴りません。</div></div>
       <input type="checkbox" id="optLostSound" class="switch">
     </label>
     <label class="setting-row" for="optAwake">
       <div><div class="setting-name">GPS追跡中は画面を消さない</div><div class="setting-desc">追跡中は画面が自動で暗くなったりロックされたりしないようにします（バッテリーの減りは早くなります）。自分で電源ボタンを押して画面を消した場合は止まります。</div></div>
       <input type="checkbox" id="optAwake" class="switch">
     </label>
+    <div class="setting-row" style="display:block">
+      <div class="setting-name">💾 データのバックアップ</div>
+      <div class="setting-desc">スライムの成長記録、友達の記録、保存したルート、設定を、1つのコードにまとめます。機種変更や、ブラウザのデータ削除に備えて、コードをメモやメッセージアプリに保存しておくと、あとから復元できます。</div>
+      <textarea class="search-input code-box" id="backupCode" rows="3" spellcheck="false" placeholder="「バックアップコードを作る」を押すか、保存しておいたコードをここに貼り付けます" style="margin-top:10px"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="secondary" id="backupMake" type="button" style="flex:1">コードを作る</button>
+        <button class="secondary" id="backupCopy" type="button" style="flex:1">コピー</button>
+      </div>
+      <button class="primary" id="backupLoad" type="button" style="width:100%;margin-top:8px">このコードから復元する</button>
+      <div class="rank-msg" id="backupMsg" aria-live="polite"></div>
+    </div>
     <p class="fine">設定はこのブラウザに保存されます（保存できない環境では、ページを閉じると元に戻ります）。</p>
   </div>
 </div>
 
-<!-- ランキング -->
+<!-- ランキング（スライム育成） -->
 <div class="overlay" id="rankOverlay" role="dialog" aria-modal="true" aria-labelledby="rankTitle" hidden>
   <div class="sheet">
-    <div class="sheet-head"><strong id="rankTitle">ミニゲーム ランキング</strong><button class="secondary sheet-close" id="rankClose" type="button">閉じる</button></div>
+    <div class="sheet-head"><strong id="rankTitle">スライム育成ランキング</strong><button class="secondary sheet-close" id="rankClose" type="button">閉じる</button></div>
 
-    <div class="my-stat">
-      <div><span class="my-label">あなたのクリア回数</span><div class="my-count"><b id="myClears">0</b> 回</div></div>
-      <div class="name-box">
-        <label for="myName" class="my-label">ニックネーム</label>
-        <input class="search-input" id="myName" type="text" maxlength="12" autocomplete="off" placeholder="例：たろう">
+    <div class="my-stat slime-card">
+      <div class="slime-hero" id="slimeHero"></div>
+      <div class="slime-info">
+        <span class="my-label">あなたのスライム</span>
+        <div class="slime-stage" id="slimeStage">−</div>
+        <div class="my-count"><b id="myClears">0</b> 回クリア</div>
+        <div class="evo-bar" aria-hidden="true"><i id="evoFill"></i></div>
+        <div class="evo-text" id="evoText"></div>
       </div>
     </div>
+    <div class="name-row">
+      <label for="myName" class="my-label">ニックネーム</label>
+      <input class="search-input" id="myName" type="text" maxlength="12" autocomplete="off" placeholder="例：たろう">
+    </div>
 
-    <h4 class="rank-h">ランキング</h4>
+    <h4 class="rank-h">進化の図鑑</h4>
+    <div class="dex" id="slimeDex"></div>
+
+    <h4 class="rank-h">成長ランキング</h4>
     <ol class="rank-list" id="rankList"></ol>
 
     <h4 class="rank-h">友達の記録を追加</h4>
-    <p class="fine" style="margin:0 0 8px">友達から送ってもらった「記録コード」を貼り付けて追加します。</p>
+    <p class="fine" style="margin:0 0 8px">友達から送ってもらった「記録コード」を貼り付けると、友達のスライムが並びます。</p>
     <textarea class="search-input code-box" id="friendCode" rows="2" placeholder="NZM1:…" spellcheck="false"></textarea>
     <button class="primary" id="addFriend" type="button" style="width:100%;margin-top:8px">追加する</button>
     <div class="rank-msg" id="rankMsg" aria-live="polite"></div>
@@ -526,17 +623,44 @@ ol.stops li small { margin-left:auto; color:#8a9bb0; font-weight:700; font-size:
     <textarea class="search-input code-box" id="myCode" rows="2" readonly></textarea>
     <button class="secondary" id="copyCode" type="button" style="width:100%;margin-top:8px">コードをコピー</button>
 
-    <p class="fine">このデモにはサーバーがないため、記録は端末のブラウザに保存され、友達とはコードを送り合って比べます。順位は更新したコードを交換するたびに変わります。記録は自己申告で、不正を防ぐ仕組みはありません。ミニゲームをクリアした回数だけが数えられ、「強制停止」では増えません。</p>
+    <p class="fine">スライムは、ミニゲームをクリアして<b>アラームを止めた回数</b>で成長します（「強制停止」では育ちません）。友達とは記録コードを送り合って、スライムの成長度で競います。このデモにはサーバーがないため、記録は端末のブラウザに保存され、コードを交換するたびに順位が更新されます。記録は自己申告で、不正を防ぐ仕組みはありません。</p>
+  </div>
+</div>
+
+<!-- 進化のお祝い -->
+<div class="overlay game-overlay evo-overlay" id="evoOverlay" role="dialog" aria-modal="true" aria-labelledby="evoTitle" hidden>
+  <div class="sheet evo-sheet">
+    <div class="evo-title" id="evoTitle">✨ 進化した！ ✨</div>
+    <div class="slime-hero big" id="evoSlime"></div>
+    <div class="evo-name" id="evoName"></div>
+    <div class="evo-text" id="evoDesc"></div>
+    <button class="primary" id="evoOk" type="button" style="width:100%;margin-top:14px">やったー！</button>
+  </div>
+</div>
+
+<!-- イヤホンの確認 -->
+<div class="overlay game-overlay" id="earOverlay" role="dialog" aria-modal="true" aria-labelledby="earTitle" hidden style="z-index:65">
+  <div class="sheet">
+    <div class="sheet-head"><strong id="earTitle">🎧 出発前の確認</strong></div>
+    <ul class="ear-list">
+      <li>イヤホンを<b>つけて、接続</b>されていますか？</li>
+      <li>イヤホンの<b>電池</b>は、目的地まで持ちそうですか？ <span id="earTrip"></span></li>
+    </ul>
+    <div class="ear-battery" id="earBattery"></div>
+    <button class="secondary" id="earTest" type="button" style="width:100%;margin-top:10px">🔔 テスト音を鳴らす（イヤホンから聞こえるか確認）</button>
+    <button class="primary" id="earOk" type="button" style="width:100%;margin-top:10px">確認した・音ありで開始</button>
+    <button class="secondary" id="earMute" type="button" style="width:100%;margin-top:8px">音なしで開始（振動と画面で知らせる）</button>
+    <button class="secondary" id="earCancel" type="button" style="width:100%;margin-top:8px">やめる</button>
+    <p class="fine">Webページからは、イヤホンの接続や電池の残量を確実に調べられません。外れたことを検知できる端末では、追跡中にイヤホンが外れたとき、自動で音を止めて知らせます（検知できない端末もあります）。</p>
   </div>
 </div>
 
 <!-- ミニゲーム -->
 <div class="overlay game-overlay" id="gameOverlay" role="dialog" aria-modal="true" aria-labelledby="gameTitle" hidden>
   <div class="sheet">
-    <div class="sheet-head"><strong id="gameTitle">ミニゲームをクリアしてアラームを止める</strong></div>
-    <p class="game-help">数字を <b>1から順番に</b> タップしてください。間違えると最初からやり直しです。「強制停止」を押すと、ゲームなしでアラームを止められます。</p>
-    <div class="game-next">次は <span id="gameNext">1</span></div>
-    <div class="game-grid" id="gameGrid"></div>
+    <div class="sheet-head"><strong id="gameTitle">ミニゲームをクリアしてアラームを止める</strong><span class="game-kind" id="gameKind"></span></div>
+    <p class="game-help" id="gameHelp"></p>
+    <div id="gameBody"></div>
     <div class="game-msg" id="gameMsg" aria-live="polite"></div>
     <button class="secondary" id="gameCancel" type="button" style="width:100%;margin-top:10px">強制停止</button>
   </div>
@@ -564,6 +688,8 @@ const POOR_ACCURACY_M = 500;    // 精度がこれより悪い場合は警告す
 /* ---------- 乗車駅の状態 ---------- */
 let boardingName = null;        // 確定した乗車駅名
 let boarding = null, dest = null;   // 確定した乗車駅・降車駅（駅オブジェクト）
+let viaStations = [];     // ユーザーが指定した乗換駅（駅番号）
+let autoRoutes = [];      // 乗換駅を指定しないときの候補（おすすめ乗換駅の表示用）
 let routeOptions = [], routeSel = 0; // 2駅を結ぶ路線の候補と、選択中の番号
 let pendingStation = null;      // 候補として選択中の駅
 
@@ -755,45 +881,172 @@ function renderCandidates(list) {
 }
 
 function confirmBoarding(s) {
-  boarding = s; boardingName = s.n;
+  boarding = s; boardingName = s.n; viaStations = [];
   $("confirmedName").textContent = s.n + "駅";
   $("confirmedSub").textContent = subText(s);
   $("confirmedBox").style.display = "block";
   refreshRoute();
 }
 function confirmDestination(s) {
-  dest = s;
+  dest = s; viaStations = [];
   $("destName").textContent = s.n + "駅";
   $("destSub").textContent = subText(s);
   $("destBox").style.display = "block";
   refreshRoute();
 }
 $("destClear").addEventListener("click", () => {
-  dest = null; $("destBox").style.display = "none"; refreshRoute();
+  dest = null; viaStations = []; $("destBox").style.display = "none"; refreshRoute();
 });
 
 /* ---------- 路線の判定 ---------- */
 function linesThrough(id) { return LINES.filter(L => L.st.includes(id)); }
-function refreshRoute() {
-  const prevName = routeOptions[routeSel] && routeOptions[routeSel].line.name;
-  routeOptions = [];
-  if (boarding && dest && boarding.id !== dest.id) {
-    LINES.forEach(L => {
-      const a = L.st.indexOf(boarding.id), b = L.st.indexOf(dest.id);
-      if (a < 0 || b < 0) return;
-      const ids = a < b ? L.st.slice(a, b + 1) : L.st.slice(b, a + 1).reverse();
-      const termId = a < b ? L.st[L.st.length - 1] : L.st[0];
-      routeOptions.push({ line: L, ids, toward: STATIONS[termId].n });
+/* 1本の路線で from→to を走る区間（進行方向つき） */
+function legOf(L, fromId, toId) {
+  const a = L.st.indexOf(fromId), b = L.st.indexOf(toId);
+  if (a < 0 || b < 0 || a === b) return null;
+  const ids = a < b ? L.st.slice(a, b + 1) : L.st.slice(b, a + 1).reverse();
+  const term = a < b ? L.st[L.st.length - 1] : L.st[0];
+  return { line: L, ids, toward: STATIONS[term].n };
+}
+const walkLabel = id => { const t = STATIONS[id]; return `${t.n}駅（${t.op || "別の事業者"}）`; };
+/* 2路線の乗換駅の組。同じ駅番号、または同名で近い駅（事業者違い・徒歩乗換）を乗換とみなす */
+const linkCache = new Map();
+function linksBetween(i, j) {
+  const key = i + "-" + j;
+  if (linkCache.has(key)) return linkCache.get(key);
+  const out = [];
+  LINES[i].st.forEach(ta => LINES[j].st.forEach(tb => {
+    if (ta === tb) out.push({ ta, tb, walk: false });
+    else {
+      const A = STATIONS[ta], B = STATIONS[tb];
+      if (A.n === B.n && distanceM(A.lat, A.lng, B.lat, B.lng) < 600) out.push({ ta, tb, walk: true });
+    }
+  }));
+  linkCache.set(key, out);
+  return out;
+}
+/* 区間をつないで1つのルートにする。transfers は乗換駅（降りる駅）の通し番号 */
+function makeRoute(legs, cost) {
+  let ids = [], transfers = [];
+  legs.forEach((lg, k) => {
+    if (k === 0) ids = [...lg.ids];
+    else { transfers.push(ids.length - 1); ids = ids.concat(lg.ids.slice(1)); }   // 乗換駅の駅名は1つにまとめる
+  });
+  return {
+    legs, ids, transfers, targets: [...transfers, ids.length - 1],
+    name: legs.map(l => l.line.name).join(" → "),
+    line: legs[0].line, toward: legs[0].toward, stops: ids.length - 1,
+    cost: cost != null ? cost : ids.length
+  };
+}
+/* 乗車駅→降車駅のルート候補。直通があればそれだけ、なければ乗換1回、それでもなければ乗換2回まで探す */
+function findRoutes(bId, dId) {
+  const direct = [];
+  LINES.forEach(L => { const lg = legOf(L, bId, dId); if (lg) direct.push(makeRoute([lg])); });
+  if (direct.length) return direct.sort((x, y) => x.cost - y.cost);
+
+  const walkPenalty = 3, transferPenalty = 6;
+  const one = [];
+  LINES.forEach((A, i) => {
+    if (!A.st.includes(bId)) return;
+    LINES.forEach((B, j) => {
+      if (i === j || !B.st.includes(dId)) return;
+      let best = null;
+      linksBetween(i, j).forEach(({ ta, tb, walk }) => {
+        if (ta === bId || tb === dId) return;
+        const l1 = legOf(A, bId, ta), l2 = legOf(B, tb, dId);
+        if (!l1 || !l2) return;
+        const cost = l1.ids.length + l2.ids.length + transferPenalty + (walk ? walkPenalty : 0);
+        if (!best || cost < best.cost) best = { legs: [l1, l2], cost, walk, tb };
+      });
+      if (best) { if (best.walk) best.legs[1].walkTo = walkLabel(best.tb); one.push(makeRoute(best.legs, best.cost)); }
     });
-    routeOptions.sort((x, y) => x.ids.length - y.ids.length);
+  });
+  if (one.length) return one.sort((x, y) => x.cost - y.cost).slice(0, 6);
+
+  const two = [];
+  LINES.forEach((A, i) => {
+    if (!A.st.includes(bId)) return;
+    LINES.forEach((C, k) => {
+      if (k === i || !C.st.includes(dId)) return;
+      LINES.forEach((B, j) => {
+        if (j === i || j === k) return;
+        let best = null;
+        linksBetween(i, j).forEach(l1k => {
+          if (l1k.ta === bId) return;
+          const leg1 = legOf(A, bId, l1k.ta); if (!leg1) return;
+          linksBetween(j, k).forEach(l2k => {
+            if (l2k.tb === dId || l2k.ta === l1k.tb) return;
+            const leg2 = legOf(B, l1k.tb, l2k.ta), leg3 = legOf(C, l2k.tb, dId);
+            if (!leg2 || !leg3) return;
+            const cost = leg1.ids.length + leg2.ids.length + leg3.ids.length + transferPenalty * 2 + (l1k.walk ? walkPenalty : 0) + (l2k.walk ? walkPenalty : 0);
+            if (!best || cost < best.cost) best = { legs: [leg1, leg2, leg3], cost, w1: l1k.walk && walkLabel(l1k.tb), w2: l2k.walk && walkLabel(l2k.tb) };
+          });
+        });
+        if (best) { if (best.w1) best.legs[1].walkTo = best.w1; if (best.w2) best.legs[2].walkTo = best.w2; two.push(makeRoute(best.legs, best.cost)); }
+      });
+    });
+  });
+  return two.sort((x, y) => x.cost - y.cost).slice(0, 6);
+}
+
+/* 同じ「乗換場所」とみなせる駅（同じ駅、または同名で約600m以内の別事業者の駅） */
+function equivalents(id) {
+  const A = STATIONS[id];
+  return STATIONS.filter(t => t.id === id || (t.n === A.n && distanceM(A.lat, A.lng, t.lat, t.lng) < 600 && linesThrough(t.id).length)).map(t => t.id);
+}
+/* 乗車駅 → 指定した乗換駅（順番どおり） → 降車駅 をつなぐルート */
+function findRoutesVia(bId, vias, dId) {
+  const pts = [bId, ...vias, dId], n = pts.length - 1;
+  const eq = pts.map((p, k) => (k === 0 || k === n) ? [p] : equivalents(p));
+  const found = new Map();
+  const walkPenalty = 3, transferPenalty = 6;
+  function rec(k, prevLine, prevEnd, legs, cost) {
+    if (k === n) {
+      const key = legs.map(l => l.line.name).join(">") + "|" + legs.map(l => l.ids[l.ids.length - 1]).join(",");
+      const total = cost + transferPenalty * (n - 1);
+      if (!found.has(key) || found.get(key).cost > total) found.set(key, makeRoute(legs, total));
+      return;
+    }
+    LINES.forEach(L => {
+      if (L === prevLine) return;
+      (k === 0 ? [bId] : eq[k]).forEach(st => {
+        if (!L.st.includes(st)) return;
+        eq[k + 1].forEach(en => {
+          const lg = legOf(L, st, en);
+          if (!lg) return;
+          const walk = k > 0 && st !== prevEnd;
+          const leg = { ...lg }; if (walk) leg.walkTo = walkLabel(st);
+          rec(k + 1, L, en, [...legs, leg], cost + lg.ids.length + (walk ? walkPenalty : 0));
+        });
+      });
+    });
   }
-  const keep = routeOptions.findIndex(r => r.line.name === prevName);
+  rec(0, null, null, [], 0);
+  return [...found.values()].sort((x, y) => x.cost - y.cost).slice(0, 6);
+}
+
+function refreshRoute() {
+  const prevName = routeOptions[routeSel] && routeOptions[routeSel].name;
+  routeOptions = [];
+  autoRoutes = [];
+  if (boarding && dest && boarding.id !== dest.id) {
+    autoRoutes = findRoutes(boarding.id, dest.id);
+    routeOptions = viaStations.length ? findRoutesVia(boarding.id, viaStations, dest.id) : autoRoutes;
+  }
+  const keep = routeOptions.findIndex(r => r.name === prevName);
   routeSel = keep >= 0 ? keep : 0;
-  currentIndex = 0; alarmStopped = false;
+  currentIndex = 0; alarmCycle = 0; alarmStopped = false;
   renderRoutePanel();
   update();
 }
 function currentRoute() { return routeOptions[routeSel] || null; }
+/* いま乗っている（次に乗る）区間。乗換駅に着いたら次の路線を返す */
+function legAt(idx) {
+  const r = currentRoute();
+  if (!r) return null;
+  return r.legs[r.transfers.filter(t => idx >= t).length];
+}
 
 function renderRoutePanel() {
   const box = $("routeBody");
@@ -808,7 +1061,9 @@ function renderRoutePanel() {
   }
   if (boarding.id === dest.id) { msg("warn", "乗車駅と降車駅が同じです。別の駅を選んでください。"); return; }
   if (routeOptions.length === 0) {
-    const p = msg("warn", "この2駅を直接つなぐ路線が、データにありません。乗換が必要な区間か、路線データを作れていない区間です（乗換案内は未対応です）。");
+    const p = msg("warn", viaStations.length
+      ? "指定した乗換駅を通るルートが見つかりませんでした。乗換駅の指定を外すか、別の駅を指定してください（指定した乗換駅の前後が、同じ路線でつながっている必要があります）。"
+      : "この2駅を、乗換2回までのデータでつなげませんでした。路線データがない区間か、遠すぎる区間です。");
     const names = id => { const l = linesThrough(id).map(x => x.name); return l.length ? l.join("、") : "路線データなし"; };
     const d = document.createElement("span"); d.className = "lines-line";
     d.textContent = `${boarding.n}駅：${names(boarding.id)} ／ ${dest.n}駅：${names(dest.id)}`;
@@ -825,28 +1080,35 @@ function renderRoutePanel() {
   }
   if (routeOptions.length > 1) {
     const h = document.createElement("div"); h.className = "fine"; h.style.margin = "0 0 8px";
-    h.textContent = "2駅を結ぶ路線が複数あります。乗る路線を選んでください。"; box.appendChild(h);
+    h.textContent = routeOptions[0].transfers.length ? "乗換のあるルートが見つかりました。乗るルートを選んでください。" : "2駅を結ぶ路線が複数あります。乗る路線を選んでください。"; box.appendChild(h);
   }
   routeOptions.forEach((r, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "cand" + (i === routeSel ? " selected" : "");
     b.innerHTML = '<div><div class="nm"></div><div class="sub"></div></div><div class="dist"></div>';
-    b.querySelector(".nm").textContent = r.line.name;
-    b.querySelector(".sub").textContent = `${r.toward}駅 方面（進行方向）`;
-    b.querySelector(".dist").textContent = `${r.ids.length - 1}駅`;
-    b.addEventListener("click", () => { routeSel = i; currentIndex = 0; alarmStopped = false; renderRoutePanel(); update(); });
+    b.querySelector(".nm").textContent = r.name;
+    b.querySelector(".sub").textContent = r.transfers.length
+      ? `乗換${r.transfers.length}回：` + r.transfers.map(t => STATIONS[r.ids[t]].n + "駅").join("、")
+      : `${r.toward}駅 方面（進行方向）`;
+    b.querySelector(".dist").textContent = `${r.stops}駅`;
+    b.addEventListener("click", () => { routeSel = i; currentIndex = 0; alarmCycle = 0; alarmStopped = false; renderRoutePanel(); update(); });
     box.appendChild(b);
   });
   const r = currentRoute();
   const det = document.createElement("details"); det.className = "stops-wrap"; det.open = true;
   det.innerHTML = "<summary></summary><ol class='stops'></ol>";
-  det.querySelector("summary").textContent = `停車駅の順番（${r.ids.length}駅）`;
+  det.querySelector("summary").textContent = `停車駅の順番（${r.ids.length}駅${r.transfers.length ? "・乗換" + r.transfers.length + "回" : ""}）`;
   const ol = det.querySelector("ol");
   r.ids.forEach((id, k) => {
     const li = document.createElement("li");
     if (k === 0) li.className = "first"; if (k === r.ids.length - 1) li.className = "last";
     li.textContent = STATIONS[id].n + "駅";
-    const tag = k === 0 ? "乗車" : k === r.ids.length - 1 ? "降車" : "";
+    const ti = r.transfers.indexOf(k);
+    let tag = k === 0 ? "乗車" : k === r.ids.length - 1 ? "降車" : "";
+    if (ti >= 0) {
+      const nx = r.legs[ti + 1];
+      tag = `乗換 → ${nx.line.name}` + (nx.walkTo ? `（徒歩で${nx.walkTo}へ）` : "");
+    }
     if (tag) { const s = document.createElement("small"); s.textContent = tag; li.appendChild(s); }
     ol.appendChild(li);
   });
@@ -921,6 +1183,7 @@ function idleHelper() {
     : "乗車駅と降車駅を登録すると、その路線の駅で進みます。今は仮の駅のデモです。「次の駅へ進む」で電車が進みます。";
 }
 let currentIndex = 0;
+let alarmCycle = 0;   // いまアラーム対象にしている地点（乗換駅 or 目的地）の番号
 let alarmStopped = false;
 // 1駅前で発生したアラームは、目的地に着いても停止ボタンを押すまで表示し続ける。
 let alarmNeedsDismissal = false;
@@ -936,6 +1199,7 @@ const helper = $("helper");
 
 function renderStations(stations) {
   strip.innerHTML = "";
+  const rtNow = currentRoute();
   stations.forEach((name, index) => {
     const station = document.createElement("div");
     station.className = "station";
@@ -943,6 +1207,7 @@ function renderStations(stations) {
     if (index < currentIndex) station.classList.add("past");
     if (index === currentIndex) station.classList.add("current");
     if (index === stations.length - 1) station.classList.add("destination");
+    if (rtNow && rtNow.transfers.includes(index)) station.classList.add("transfer");
     station.innerHTML = `<div class="dot"></div><div class="station-name"></div>`;
     station.querySelector(".station-name").textContent = name;
     strip.appendChild(station);
@@ -954,24 +1219,38 @@ function renderStations(stations) {
 function update() {
   const stations = getStations();
   const remaining = stations.length - 1 - currentIndex;
+  advanceCycle();
+  const tRem = targetIdx() - currentIndex, finalTarget = targetIsFinal(), tLabel = targetLabel();
   remainingEl.textContent = remaining;
   currentEl.textContent = stations[currentIndex];
   nextEl.textContent = stations[Math.min(currentIndex + 1, stations.length - 1)];
   $("destinationName").textContent = stations[stations.length - 1];
   const rt = currentRoute();
-  $("routeLineLabel").textContent = rt ? `${rt.line.name}・${rt.toward}駅 方面` : "";
+  const lg = legAt(currentIndex);
+  $("routeLineLabel").textContent = lg ? `${lg.line.name}・${lg.toward}駅 方面` + (lg.walkTo && rt.transfers.includes(currentIndex) ? `（徒歩で${lg.walkTo}へ）` : "") : "";
+  const tInfo = $("transferInfo");
+  if (rt && rt.transfers.length) {
+    tInfo.style.display = "block";
+    if (!finalTarget) {
+      const nx = rt.legs[alarmCycle + 1];
+      tInfo.textContent = `🔁 乗換駅「${STATIONS[rt.ids[targetIdx()]].n}駅」まであと${Math.max(tRem, 0)}駅 → ${nx.line.name}へ` + (nx.walkTo ? `（徒歩で${nx.walkTo}へ）` : "");
+    } else tInfo.textContent = "🔁 乗換は済みました。この先は目的地までです。";
+  } else tInfo.style.display = "none";
   renderStations(stations);
 
   // アラームの範囲に入ったらアラーム状態を保持。目的地到着後も解除しない。
-  if (isAlarmZone(remaining) && !alarmStopped) alarmNeedsDismissal = true;
+  if (isAlarmZone(tRem) && !alarmStopped) alarmNeedsDismissal = true;
   const isAlarm = alarmNeedsDismissal && !alarmStopped;
   app.classList.toggle("alarm", isAlarm);
-  app.classList.toggle("urgent", isAlarm && remaining === 0);
+  app.classList.toggle("urgent", isAlarm && tRem <= 0);
   stopAlarmButton.style.display = isAlarm ? "block" : "none";
-  if (isAlarm && remaining > 0) {
+  if (isAlarm && tRem > 0) {
     $("status").textContent = "● 接近アラーム";
-    helper.textContent = "目的地が近づいています。電車が青く発光しています。目的地に着いても「アラームを止める」を押すまでボタンは残ります。";
-    if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+    helper.textContent = `${tLabel}が近づいています。電車が青く発光しています。到着しても「アラームを止める」を押すまでボタンは残ります。`;
+    buzz([250, 120, 250]);
+  } else if (isAlarm && tRem <= 0 && !finalTarget) {
+    $("status").textContent = "● 乗換駅・アラーム作動中";
+    helper.textContent = `${tLabel}に到着しました。降りて乗り換えてください。アラームを止めるボタンを押すと、次の路線の案内に進みます。`;
   } else if (remaining === 0) {
     $("status").textContent = isAlarm ? "● 到着・アラーム作動中" : "● 目的地";
     helper.textContent = isAlarm
@@ -1000,13 +1279,14 @@ function stopAlarmCore() {
   app.classList.remove("alarm");
   stopAlarmButton.style.display = "none";
   $("status").textContent = "● アラーム停止";
-  helper.textContent = getStations().length - 1 - currentIndex === 0
-    ? "アラームを停止しました。目的地に到着しています。"
-    : "アラームを停止しました。目的地まであと1駅です。";
+  const tr = targetRemaining();
+  helper.textContent = tr <= 0
+    ? `アラームを停止しました。${targetLabel()}に到着しています。`
+    : `アラームを停止しました。${targetLabel()}まであと${tr}駅です。`;
 }
 
 $("resetButton").addEventListener("click", () => {
-  currentIndex = 0;
+  currentIndex = 0; alarmCycle = 0;
   alarmStopped = false;
   alarmNeedsDismissal = false;
   alarmHasTriggered = false;
@@ -1033,30 +1313,64 @@ let alarmSoundTimer = null;
 let alarmHasTriggered = false;
 let distanceAlarmReached = false, distanceHits = 0;
 
+/* ---------- アラーム対象：乗換駅（降りる駅）の1駅前と、目的地の1駅前の、最大2回以上 ---------- */
+function routeTargets() {
+  const r = currentRoute();
+  return r ? r.targets : [getStations().length - 1];
+}
+function targetIdx() { const t = routeTargets(); return t[Math.min(alarmCycle, t.length - 1)]; }
+function targetIsFinal() { return alarmCycle >= routeTargets().length - 1; }
+function segStart() { return alarmCycle > 0 ? routeTargets()[alarmCycle - 1] : 0; }
+function targetRemaining() { return targetIdx() - currentIndex; }
+function targetStation() {
+  const r = currentRoute();
+  return r ? STATIONS[r.ids[targetIdx()]] : dest;
+}
+function targetLabel() {
+  if (targetIsFinal()) return "目的地";
+  const st = targetStation();
+  return `乗換駅「${st ? st.n : ""}駅」`;
+}
+function resetAlarmFlags() {
+  alarmStopped = false; alarmNeedsDismissal = false; alarmHasTriggered = false;
+  distanceAlarmReached = false; distanceHits = 0;
+}
+// 乗換駅に着いて、そのアラームが鳴っていなければ、次の対象（次の乗換駅や目的地）へ進める
+function advanceCycle() {
+  const t = routeTargets();
+  while (alarmCycle < t.length - 1 && currentIndex >= t[alarmCycle] && !(alarmNeedsDismissal && !alarmStopped)) {
+    alarmCycle++;
+    resetAlarmFlags();
+  }
+}
+
 /* ---------- アラームのタイミング判定（駅数 or 距離） ---------- */
 function alarmStopsEffective() {
-  const hops = getStations().length - 1;
+  const hops = targetIdx() - segStart();
   return Math.max(1, Math.min(settings.alarmStops, hops - 1));   // 短い区間では乗車直後に鳴らさない
 }
 function distanceModeActive() {
-  return settings.alarmMode === "distance" && boarding && dest &&
-    distanceM(boarding.lat, boarding.lng, dest.lat, dest.lng) > settings.alarmMeters * 1.5;
+  if (settings.alarmMode !== "distance") return false;
+  const r = currentRoute();
+  const a = r ? STATIONS[r.ids[segStart()]] : boarding, b = targetStation();
+  return !!(a && b) && distanceM(a.lat, a.lng, b.lat, b.lng) > settings.alarmMeters * 1.5;
 }
 function isAlarmZone(remaining) {
   if (remaining < 1) return false;
+  const minIdx = alarmCycle > 0 ? segStart() + 1 : 1;
+  if (currentIndex < minIdx && (gpsWatchId !== null || alarmCycle > 0)) return false;   // 区間の出発直後には鳴らさない
   if (distanceModeActive()) return gpsWatchId !== null ? distanceAlarmReached : remaining === 1;  // デモ操作では1駅前で代用
-  if (gpsWatchId !== null && currentIndex < 1) return false;
   return remaining <= alarmStopsEffective();
 }
 function alarmWhenText() {
   if (distanceModeActive()) {
     const m = settings.alarmMeters;
-    return `目的地まで直線で約${m >= 1000 ? (m / 1000) + "km" : m + "m"}以内`;
+    return `${targetLabel()}まで直線で約${m >= 1000 ? (m / 1000) + "km" : m + "m"}以内`;
   }
-  return `目的地の${alarmStopsEffective()}駅前`;
+  return `${targetLabel()}の${alarmStopsEffective()}駅前`;
 }
 function checkAlarmTrigger() {
-  const rem = getStations().length - 1 - currentIndex;
+  const rem = targetRemaining();
   if (rem >= 1 && !alarmHasTriggered && !alarmStopped && isAlarmZone(rem)) triggerGpsAlarm();
 }
 
@@ -1105,7 +1419,7 @@ function audioReady() {
 }
 
 function playAlarmTone() {
-  if (!audioReady()) return;
+  if (soundMuted || !audioReady()) return;
   const now = audioContext.currentTime;
   [880, 1175].forEach((frequency, i) => {
     const osc = audioContext.createOscillator();
@@ -1124,7 +1438,7 @@ function playAlarmTone() {
 
 // 到着後もアラーム未停止のときの、焦らせる音（高め・速い4連ビープ）
 function playUrgentTone() {
-  if (!audioReady()) return;
+  if (soundMuted || !audioReady()) return;
   const now = audioContext.currentTime;
   [1319, 1760, 1319, 1760].forEach((frequency, i) => {
     const osc = audioContext.createOscillator();
@@ -1166,8 +1480,8 @@ function triggerGpsAlarm() {
   alarmNeedsDismissal = true;
   update();
   startAlarmSound(app.classList.contains("urgent"));
-  gpsLiveStatus.textContent = getStations().length - 1 - currentIndex === 0
-    ? "目的地に到着しました！アラームが鳴っています。"
+  gpsLiveStatus.textContent = targetRemaining() <= 0
+    ? `${targetLabel()}に到着しました！アラームが鳴っています。`
     : alarmWhenText() + "です！アラームが鳴っています。";
 }
 
@@ -1187,7 +1501,8 @@ function handleGpsPosition(position) {
 
   // 距離モード：目的地までの直線距離が設定値以内に2回連続で入ったらアラーム（誤差が大きい測位は使わない）
   if (accuracy <= 800 && distanceModeActive() && !distanceAlarmReached) {
-    const dd = distanceM(latitude, longitude, dest.lat, dest.lng);
+    const tg = targetStation();
+    const dd = distanceM(latitude, longitude, tg.lat, tg.lng);
     distanceHits = dd <= settings.alarmMeters ? distanceHits + 1 : 0;
     if (distanceHits >= 2) distanceAlarmReached = true;
   }
@@ -1232,13 +1547,14 @@ function handleGpsPosition(position) {
     currentIndex = closest.routeIndex;
     proximityStationId = null;
     proximityHits = 0;
-    update();
-
+    // いまの対象（乗換駅・目的地）に着いた／通り過ぎたのに鳴っていなければ、ここで鳴らす（取りこぼしの保険）
+    const arrived = currentIndex >= targetIdx(), wasFinal = targetIsFinal(), label = targetLabel();
+    if (arrived && !alarmHasTriggered && !alarmStopped) triggerGpsAlarm(); else update();
     checkAlarmTrigger();
-    if (currentIndex === getStations().length - 1) {
-      if (!alarmHasTriggered && !alarmStopped) triggerGpsAlarm();   // 途中の判定が飛んだ場合の保険
-      // 目的地に到着してもアラーム音・停止ボタンはユーザーが止めるまで維持する。
-      gpsLiveStatus.textContent = "目的地付近です。降車してください。アラーム停止ボタンを押すまで通知は残ります。";
+    if (arrived) {
+      gpsLiveStatus.textContent = wasFinal
+        ? "目的地付近です。降車してください。アラーム停止ボタンを押すまで通知は残ります。"
+        : `${label}付近です。降りて乗り換えてください。アラームを止めると、次の路線の案内に進みます。`;
     } else if (!(alarmHasTriggered && !alarmStopped)) {
       gpsLiveStatus.textContent = lowAccuracy
         ? `${station.n}駅付近と推定して進めました（${accuracyText}・誤差が大きいため目安です）`
@@ -1268,7 +1584,7 @@ function renderQuality(level, text, detail) {
   gpsQualityEl.dataset.level = level; gqLevel.textContent = text; gqDetail.textContent = detail;
 }
 function playLostTone() {
-  if (!audioReady()) return;
+  if (soundMuted || !audioReady()) return;
   const now = audioContext.currentTime;
   [660, 494, 660, 494].forEach((frequency, i) => {
     const osc = audioContext.createOscillator(), gain = audioContext.createGain();
@@ -1288,7 +1604,7 @@ function showGpsLost(message) {
   if (settings.lostSound && !alarmSoundTimer && now - lastLostBeepAt >= LOST_REBEEP_MS) {
     lastLostBeepAt = now;
     playLostTone();
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    buzz([200, 100, 200]);
   }
   gpsLost = true;
 }
@@ -1399,6 +1715,7 @@ function startGpsTracking() {
   trackingStopButton.style.display = "block";
   acquireWakeLock();
   startGpsMonitor();
+  if (settings.earphone) { startEarphoneWatch(); startBatteryWatch(); }
   nextButton.disabled = true;
   app.classList.add("tracking");
   $("status").textContent = "● GPS追跡中";
@@ -1414,6 +1731,7 @@ function stopGpsTracking() {
   stopAlarmSound();
   releaseWakeLock();
   stopGpsMonitor();
+  stopEarphoneWatch(); stopBatteryWatch(); unmuteSound();
   trackingButton.style.display = "block";
   trackingStopButton.style.display = "none";
   nextButton.disabled = false;
@@ -1422,7 +1740,99 @@ function stopGpsTracking() {
   gpsLiveStatus.textContent = "GPS追跡は停止中です。";
 }
 
-trackingButton.addEventListener("click", startGpsTracking);
+/* ---------- イヤホンモード：開始前の確認、音の停止、電池の警告 ---------- */
+let soundMuted = false;
+function muteSound(reason) {
+  soundMuted = true;
+  $("muteText").textContent = "🔇 " + reason + "（アラームは、振動と画面の表示で知らせます）";
+  $("muteBanner").style.display = "block";
+  buzz([300, 100, 300]);
+}
+function unmuteSound() { soundMuted = false; $("muteBanner").style.display = "none"; }
+$("unmuteBtn").addEventListener("click", unmuteSound);
+
+async function countAudioOutputs() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return null;
+    const list = await navigator.mediaDevices.enumerateDevices();
+    return list.filter(d => d.kind === "audiooutput").length;
+  } catch (e) { return null; }
+}
+let audioOutBaseline = null, deviceChangeHandler = null;
+async function startEarphoneWatch() {
+  audioOutBaseline = await countAudioOutputs();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.addEventListener) return;
+  deviceChangeHandler = async () => {
+    const n = await countAudioOutputs();
+    if (n === null || audioOutBaseline === null) return;
+    if (n < audioOutBaseline && !soundMuted) muteSound("音の出力先が減りました。イヤホンが外れた可能性があるため、音を止めました");
+    audioOutBaseline = n;
+  };
+  navigator.mediaDevices.addEventListener("devicechange", deviceChangeHandler);
+}
+function stopEarphoneWatch() {
+  if (deviceChangeHandler && navigator.mediaDevices && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener("devicechange", deviceChangeHandler);
+  deviceChangeHandler = null; audioOutBaseline = null;
+}
+
+/* スマホの電池（Battery Status API。AndroidのChromeなど。iPhoneでは取得できない） */
+let batteryObj = null, batteryListener = null;
+function tripMinutes() { const r = currentRoute(); return r ? Math.max(1, Math.round(r.stops * 3)) : 0; }   // 1駅3分の目安
+function batteryAssessment(b) {
+  if (!b) return { text: "この端末・ブラウザでは、スマホの電池残量を調べられません（iPhoneなど）。出発前に充電を確認してください。", warn: false };
+  const pct = Math.round(b.level * 100), trip = tripMinutes();
+  let text = `スマホの電池：${pct}%（${b.charging ? "充電中" : "充電していません"}）`, warn = false;
+  if (!b.charging && b.level <= 0.2) { text += " ⚠ 電池が少なめです。充電しながらの利用をおすすめします。"; warn = true; }
+  else if (!b.charging && Number.isFinite(b.dischargingTime) && b.dischargingTime > 0 && b.dischargingTime < trip * 60 * 1.5) {
+    text += " ⚠ このペースだと、目的地に着く前に電池が切れるかもしれません。"; warn = true;
+  }
+  return { text, warn };
+}
+function updateBatteryWarn() {
+  const b = batteryObj, el = $("batteryWarn");
+  if (b && !b.charging && b.level <= 0.1) {
+    el.textContent = `🔋 スマホの電池が残り${Math.round(b.level * 100)}%です。目的地に着く前に切れるかもしれません。充電してください。`;
+    el.style.display = "block";
+  } else el.style.display = "none";
+}
+async function startBatteryWatch() {
+  if (!navigator.getBattery) return;
+  try {
+    batteryObj = await navigator.getBattery();
+    batteryListener = updateBatteryWarn;
+    ["levelchange", "chargingchange"].forEach(ev => batteryObj.addEventListener(ev, batteryListener));
+    updateBatteryWarn();
+  } catch (e) { batteryObj = null; }
+}
+function stopBatteryWatch() {
+  if (batteryObj && batteryListener) ["levelchange", "chargingchange"].forEach(ev => batteryObj.removeEventListener(ev, batteryListener));
+  batteryObj = null; batteryListener = null; $("batteryWarn").style.display = "none";
+}
+
+const earOverlay = $("earOverlay");
+async function openEarphoneCheck() {
+  const trip = tripMinutes();
+  $("earTrip").textContent = trip ? `（目的地まで約${trip}分の目安）` : "";
+  const box = $("earBattery");
+  box.className = "ear-battery"; box.textContent = "スマホの電池を確認しています…";
+  earOverlay.hidden = false;
+  let b = null;
+  try { if (navigator.getBattery) b = await navigator.getBattery(); } catch (e) {}
+  const a = batteryAssessment(b);
+  box.textContent = a.text + (a.warn ? "" : "");
+  box.className = "ear-battery" + (a.warn ? " warn" : "");
+}
+function requestStartTracking() {
+  // 開始できない状態のときは、これまでどおりの案内を出す
+  if (!settings.earphone || gpsWatchId !== null || !navigator.geolocation || !window.isSecureContext || !boarding || !dest || !currentRoute()) { startGpsTracking(); return; }
+  ensureAudio();   // テスト音のため、ユーザー操作の中で音を使える状態にしておく
+  openEarphoneCheck();
+}
+$("earTest").addEventListener("click", () => { ensureAudio(); const keep = soundMuted; soundMuted = false; playAlarmTone(); soundMuted = keep; });
+$("earOk").addEventListener("click", () => { earOverlay.hidden = true; unmuteSound(); startGpsTracking(); });
+$("earMute").addEventListener("click", () => { earOverlay.hidden = true; startGpsTracking(); muteSound("音なしで開始しました"); });
+$("earCancel").addEventListener("click", () => { earOverlay.hidden = true; });
+trackingButton.addEventListener("click", requestStartTracking);
 trackingStopButton.addEventListener("click", stopGpsTracking);
 
 // アラーム停止ボタンは音も止める。
@@ -1436,20 +1846,32 @@ function doStopAlarm() {
 
 /* ---------- 設定（localStorageに保存。使えない環境でも動く） ---------- */
 const SETTINGS_KEY = "nezame.settings.v1";
-const settings = { miniGame: true, gameSize: 6, keepAwake: true, lostSound: true, alarmMode: "stops", alarmStops: 1, alarmMeters: 1000 };
+const settings = { miniGame: true, gameSize: 6, games: { tap: true, math: true, color: true, diff: true }, keepAwake: true, lostSound: true, vibrate: true, earphone: true, alarmMode: "stops", alarmStops: 1, alarmMeters: 1000 };
+function applySettings(saved) {   // 保存データ・バックアップから、正しい値だけを取り込む
+  if (!saved || typeof saved !== "object") return;
+  if (typeof saved.miniGame === "boolean") settings.miniGame = saved.miniGame;
+  if ([4, 6, 9].includes(saved.gameSize)) settings.gameSize = saved.gameSize;
+  if (saved.games && typeof saved.games === "object") {
+    Object.keys(settings.games).forEach(k => { if (typeof saved.games[k] === "boolean") settings.games[k] = saved.games[k]; });
+    if (!Object.values(settings.games).some(Boolean)) settings.games.tap = true;
+  }
+  if (typeof saved.keepAwake === "boolean") settings.keepAwake = saved.keepAwake;
+  if (typeof saved.lostSound === "boolean") settings.lostSound = saved.lostSound;
+  if (typeof saved.vibrate === "boolean") settings.vibrate = saved.vibrate;
+  if (typeof saved.earphone === "boolean") settings.earphone = saved.earphone;
+  if (["stops", "distance"].includes(saved.alarmMode)) settings.alarmMode = saved.alarmMode;
+  if ([1, 2, 3].includes(saved.alarmStops)) settings.alarmStops = saved.alarmStops;
+  if ([500, 1000, 2000].includes(saved.alarmMeters)) settings.alarmMeters = saved.alarmMeters;
+}
 try {
   const raw = localStorage.getItem(SETTINGS_KEY);
-  if (raw) {
-    const saved = JSON.parse(raw);
-    if (typeof saved.miniGame === "boolean") settings.miniGame = saved.miniGame;
-    if ([4, 6, 9].includes(saved.gameSize)) settings.gameSize = saved.gameSize;
-    if (typeof saved.keepAwake === "boolean") settings.keepAwake = saved.keepAwake;
-    if (typeof saved.lostSound === "boolean") settings.lostSound = saved.lostSound;
-    if (["stops", "distance"].includes(saved.alarmMode)) settings.alarmMode = saved.alarmMode;
-    if ([1, 2, 3].includes(saved.alarmStops)) settings.alarmStops = saved.alarmStops;
-    if ([500, 1000, 2000].includes(saved.alarmMeters)) settings.alarmMeters = saved.alarmMeters;
-  }
+  if (raw) applySettings(JSON.parse(raw));
 } catch (e) {}
+function vibrateSupported() { return typeof navigator.vibrate === "function"; }
+function buzz(pattern) {   // 設定がオンで、端末が対応しているときだけ振動
+  if (!settings.vibrate || !vibrateSupported()) return;
+  try { navigator.vibrate(pattern); } catch (e) {}
+}
 function saveSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
 }
@@ -1460,6 +1882,12 @@ function syncSettingsUi() {
   optSize.value = String(settings.gameSize);
   $("optAwake").checked = settings.keepAwake;
   $("optLostSound").checked = settings.lostSound;
+  $("optVibrate").checked = settings.vibrate;
+  $("optEarphone").checked = settings.earphone;
+  $("vibrateDesc").textContent = "アラーム、到着、ミニゲームの間違い、GPSの途切れで振動します。" +
+    (vibrateSupported() ? "" : "この端末・ブラウザは振動に対応していないため、オンでも振動しません。") +
+    "※ 振動はAndroidのChromeなどでのみ使えます。iPhone（SafariやChrome）では、Webページからの振動に対応していないため動きません。";
+  $("vibrateTest").disabled = !settings.vibrate;
   $("optAlarmMode").value = settings.alarmMode;
   $("optAlarmStops").value = String(settings.alarmStops);
   $("optAlarmMeters").value = String(settings.alarmMeters);
@@ -1470,6 +1898,8 @@ function syncSettingsUi() {
     : "距離：GPSの直線距離で判定します。線路が大きく曲がる区間では、実際の道のりと差が出ます。";
   $("rowSize").style.opacity = settings.miniGame ? "1" : ".45";
   optSize.disabled = !settings.miniGame;
+  $("rowGames").style.opacity = settings.miniGame ? "1" : ".45";
+  document.querySelectorAll("#rowGames input[data-game]").forEach(cb => { cb.checked = !!settings.games[cb.dataset.game]; cb.disabled = !settings.miniGame; });
 }
 $("settingsButton").addEventListener("click", () => { syncSettingsUi(); settingsOverlay.hidden = false; });
 $("settingsClose").addEventListener("click", () => { settingsOverlay.hidden = true; });
@@ -1493,62 +1923,374 @@ $("soundTest").addEventListener("click", async () => {
     msg.textContent = "音を出せませんでした。ページを再読み込みして、もう一度押してください。ブラウザの設定でサイトの音が禁止されていないかも確認してください。";
   }
 });
+$("optEarphone").addEventListener("change", () => { settings.earphone = $("optEarphone").checked; saveSettings(); });
+$("optVibrate").addEventListener("change", () => { settings.vibrate = $("optVibrate").checked; saveSettings(); syncSettingsUi(); if (settings.vibrate) buzz(150); });
+$("vibrateTest").addEventListener("click", () => {
+  if (!vibrateSupported()) { $("vibrateDesc").textContent = "この端末・ブラウザは振動に対応していないため、ためせません（iPhoneでは使えません）。"; return; }
+  buzz([200, 100, 200]);
+});
 $("optLostSound").addEventListener("change", () => { settings.lostSound = $("optLostSound").checked; saveSettings(); });
 $("optAwake").addEventListener("change", () => {
   settings.keepAwake = $("optAwake").checked; saveSettings();
   if (gpsWatchId !== null) { if (settings.keepAwake) acquireWakeLock(); else releaseWakeLock(); }
 });
+document.querySelectorAll("#rowGames input[data-game]").forEach(cb => cb.addEventListener("change", () => {
+  settings.games[cb.dataset.game] = cb.checked;
+  if (!Object.values(settings.games).some(Boolean)) settings.games[cb.dataset.game] = true;   // 全部オフにはできない
+  saveSettings(); syncSettingsUi();
+}));
 optSize.addEventListener("change", () => { settings.gameSize = Number(optSize.value); saveSettings(); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { settingsOverlay.hidden = true; if (!gameOverlay.hidden) closeGame(); }
 });
 
-/* ---------- アラーム停止ミニゲーム：数字を1から順にタップ ---------- */
-const gameOverlay = $("gameOverlay"), gameGrid = $("gameGrid"), gameNext = $("gameNext"), gameMsg = $("gameMsg");
-let gameNextNum = 1, gameLocked = false;
+/* ---------- アラーム停止ミニゲーム（数字タップ／計算／色合わせ／間違い探し） ---------- */
+const gameOverlay = $("gameOverlay"), gameBody = $("gameBody"), gameMsg = $("gameMsg"), gameHelp = $("gameHelp"), gameKind = $("gameKind");
+const rnd = n => Math.floor(Math.random() * n);
+const pickOne = a => a[rnd(a.length)];
+function shuffled(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function gameLevel() { return settings.gameSize === 4 ? 0 : settings.gameSize === 6 ? 1 : 2; }   // 0=かんたん 1=ふつう 2=むずかしい
 
-function buildGame() {
-  const n = settings.gameSize;
-  gameNextNum = 1; gameLocked = false;
-  const nums = Array.from({ length: n }, (_, i) => i + 1);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [nums[i], nums[j]] = [nums[j], nums[i]];
-  }
-  gameGrid.innerHTML = "";
-  gameGrid.style.gridTemplateColumns = `repeat(${n === 4 ? 2 : 3}, 1fr)`;
-  nums.forEach(v => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "game-tile"; b.textContent = v;
-    b.addEventListener("click", () => onTile(v, b));
-    gameGrid.appendChild(b);
-  });
-  gameNext.textContent = "1";
-  gameMsg.textContent = ""; gameMsg.className = "game-msg";
-}
-function onTile(v, b) {
-  if (gameLocked) return;
-  if (v === gameNextNum) {
-    b.classList.add("done"); b.disabled = true;
-    gameNextNum++;
-    if (gameNextNum > settings.gameSize) {
-      gameLocked = true;
+let curRound = null, currentGameKey = "tap", lastGameKey = null;
+function makeApi(r) {
+  return {
+    locked: () => r.locked,
+    win() {
+      if (r.locked) return; r.locked = true;
       gameMsg.className = "game-msg"; gameMsg.textContent = "クリア！アラームを止めます";
-      recordClear();
-      setTimeout(() => { closeGame(); doStopAlarm(); }, 450);
-    } else {
-      gameNext.textContent = String(gameNextNum);
+      const evolved = recordClear();
+      setTimeout(() => {
+        if (r !== curRound) return;
+        closeGame(); doStopAlarm();
+        if (evolved) showEvolve(stageIndex(stats.clears));
+      }, 450);
+    },
+    lose(text) {
+      if (r.locked) return; r.locked = true;
+      gameMsg.className = "game-msg bad"; gameMsg.textContent = text;
+      gameBody.classList.remove("game-body-shake"); void gameBody.offsetWidth; gameBody.classList.add("game-body-shake");
+      buzz(120);
+      setTimeout(() => { if (r === curRound) startRound(); }, 900);
     }
-  } else {
-    gameLocked = true;
-    gameMsg.className = "game-msg bad"; gameMsg.textContent = "違います！最初からやり直し";
-    gameGrid.classList.remove("shake"); void gameGrid.offsetWidth; gameGrid.classList.add("shake");
-    if (navigator.vibrate) navigator.vibrate(120);
-    setTimeout(buildGame, 700);
-  }
+  };
 }
-function openGame() { buildGame(); gameOverlay.hidden = false; }
-function closeGame() { gameOverlay.hidden = true; }
+
+const GAMES = {
+  /* 数字を1から順にタップ */
+  tap: {
+    name: "数字タップ",
+    help: "数字を<b>1から順番に</b>タップしてください。間違えると最初からやり直しです。",
+    start(body, lv, api) {
+      const n = [4, 6, 9][lv];
+      let next = 1;
+      const label = el("div", "game-next"); label.innerHTML = '次は <span>1</span>';
+      const grid = el("div", "game-grid"); grid.style.gridTemplateColumns = `repeat(${n === 4 ? 2 : 3}, 1fr)`;
+      shuffled(Array.from({ length: n }, (_, i) => i + 1)).forEach(v => {
+        const b = el("button", "game-tile", String(v)); b.type = "button";
+        b.addEventListener("click", () => {
+          if (api.locked()) return;
+          if (v === next) {
+            b.classList.add("done"); b.disabled = true; next++;
+            if (next > n) api.win(); else label.querySelector("span").textContent = String(next);
+          } else api.lose("違います！最初からやり直し");
+        });
+        grid.appendChild(b);
+      });
+      body.append(label, grid);
+    }
+  },
+
+  /* 計算 */
+  math: {
+    name: "計算",
+    help: "計算して、<b>正しい答え</b>をタップしてください。間違えると最初からやり直しです。",
+    start(body, lv, api) {
+      const total = [2, 3, 3][lv];
+      const problem = () => {
+        if (lv === 0) { const a = 3 + rnd(10), b = 2 + rnd(8); return { q: `${a} + ${b}`, ans: a + b }; }
+        if (lv === 1) {
+          if (rnd(2)) { const a = 12 + rnd(47), b = 11 + rnd(29); return { q: `${a} + ${b}`, ans: a + b }; }
+          const a = 40 + rnd(50), b = 11 + rnd(a - 20); return { q: `${a} − ${b}`, ans: a - b };
+        }
+        const a = 4 + rnd(6), b = 4 + rnd(6), t = rnd(3);
+        if (t === 0) return { q: `${a} × ${b}`, ans: a * b };
+        if (t === 1) { const c = 2 + rnd(18); return { q: `${a} × ${b} + ${c}`, ans: a * b + c }; }
+        const c = 2 + rnd(14); return { q: `${a} × ${b} − ${c}`, ans: a * b - c };
+      };
+      const probs = Array.from({ length: total }, problem);
+      let idx = 0;
+      const render = () => {
+        body.innerHTML = "";
+        const p = probs[idx];
+        const set = new Set([p.ans]);
+        while (set.size < 4) { const v = p.ans + pickOne([1, -1, 2, -2, 3, -3, 5, -5, 10, -10]); if (v >= 0) set.add(v); }
+        const prog = el("div", "math-prog", `問題 ${idx + 1} / ${total}`);
+        const q = el("div", "math-q", `${p.q} = ?`);
+        const box = el("div", "math-choices");
+        shuffled([...set]).forEach(v => {
+          const b = el("button", "math-choice", String(v)); b.type = "button";
+          b.addEventListener("click", () => {
+            if (api.locked()) return;
+            if (v === p.ans) { idx++; if (idx >= total) api.win(); else render(); }
+            else api.lose("違います！最初から新しい問題にします");
+          });
+          box.appendChild(b);
+        });
+        body.append(prog, q, box);
+      };
+      render();
+    }
+  },
+
+  /* 色合わせ */
+  color: {
+    name: "色合わせ",
+    help: "上の色と<b>同じ色</b>を、下から選んでください。3回続けて正解するとクリアです。",
+    start(body, lv, api) {
+      const n = [4, 6, 9][lv], step = [50, 24, 12][lv], total = 3;
+      let idx = 0;
+      const render = () => {
+        body.innerHTML = "";
+        const h = rnd(360), sat = 65 + rnd(15), lig = 48 + rnd(10);
+        const css = hue => `hsl(${(hue + 360) % 360},${sat}%,${lig}%)`;
+        const opts = [{ hue: h, ok: true }];
+        for (let k = 1; k < n; k++) opts.push({ hue: h + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, ok: false });
+        const prog = el("div", "math-prog", `${idx + 1} / ${total} 問目`);
+        const target = el("div", "color-target"); target.style.background = css(h); target.setAttribute("role", "img"); target.setAttribute("aria-label", "お手本の色");
+        const grid = el("div", "color-opts"); grid.style.gridTemplateColumns = `repeat(${n === 4 ? 2 : 3}, 1fr)`;
+        shuffled(opts).forEach((o, i) => {
+          const b = el("button", "color-opt"); b.type = "button"; b.style.background = css(o.hue); b.setAttribute("aria-label", `色の候補${i + 1}`);
+          b.addEventListener("click", () => {
+            if (api.locked()) return;
+            if (o.ok) { idx++; if (idx >= total) api.win(); else render(); }
+            else api.lose("違う色です！最初からやり直し");
+          });
+          grid.appendChild(b);
+        });
+        body.append(prog, target, grid);
+      };
+      render();
+    }
+  },
+
+  /* 間違い探し */
+  diff: {
+    name: "間違い探し",
+    help: "上の絵と<b>違うところ</b>を、下の絵からすべてタップしてください。ミスは3回までです。",
+    start(body, lv, api) {
+      const COLS = 4, ROWS = 3, D = [2, 3, 4][lv], MAX_MISS = 3;
+      const COLORS = ["#ef5350", "#42a5f5", "#66bb6a", "#ffca28", "#ab47bc", "#ff7043"];
+      const SHAPES = ["circle", "square", "triangle", "star", "diamond"];
+      const shapeSvg = (c, cx, cy) => {
+        if (!c.shape) return "";
+        const r = 26 * c.scale, f = `fill="${c.color}" stroke="rgba(0,0,0,.18)" stroke-width="2" stroke-linejoin="round"`;
+        if (c.shape === "circle") return `<circle cx="${cx}" cy="${cy}" r="${r}" ${f}/>`;
+        if (c.shape === "square") return `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" rx="4" ${f}/>`;
+        if (c.shape === "triangle") return `<polygon points="${cx},${cy - r} ${cx + r * 1.05},${cy + r * .85} ${cx - r * 1.05},${cy + r * .85}" ${f}/>`;
+        if (c.shape === "diamond") return `<polygon points="${cx},${cy - r * 1.1} ${cx + r},${cy} ${cx},${cy + r * 1.1} ${cx - r},${cy}" ${f}/>`;
+        const pts = Array.from({ length: 10 }, (_, i) => { const ang = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * .45 : r * 1.1; return `${(cx + Math.cos(ang) * rad).toFixed(1)},${(cy + Math.sin(ang) * rad).toFixed(1)}`; }).join(" ");
+        return `<polygon points="${pts}" ${f}/>`;
+      };
+      const base = Array.from({ length: COLS * ROWS }, () => ({ shape: pickOne(SHAPES), color: pickOne(COLORS), scale: 1 }));
+      const alt = base.map(c => ({ ...c }));
+      const kinds = lv === 2 ? ["remove", "color", "shape", "scale"] : ["remove", "color", "shape"];
+      const diffIdx = new Set(shuffled(base.map((_, i) => i)).slice(0, D));
+      diffIdx.forEach(i => {
+        const kind = pickOne(kinds), c = alt[i];
+        if (kind === "remove") c.shape = null;
+        else if (kind === "color") c.color = pickOne(COLORS.filter(x => x !== c.color));
+        else if (kind === "shape") c.shape = pickOne(SHAPES.filter(x => x !== c.shape));
+        else c.scale = .62;
+      });
+      const draw = cells => `<svg class="diff-svg" viewBox="0 0 ${COLS * 80} ${ROWS * 80}" xmlns="http://www.w3.org/2000/svg">` +
+        cells.map((c, i) => {
+          const x = (i % COLS) * 80, y = Math.floor(i / COLS) * 80;
+          return `<g class="cell" data-i="${i}"><rect x="${x}" y="${y}" width="80" height="80" fill="#fff" stroke="#e3eefa" stroke-width="2"/>${shapeSvg(c, x + 40, y + 40)}</g>`;
+        }).join("") + `<g class="marks"></g></svg>`;
+
+      const top = el("div"); top.innerHTML = draw(base);
+      const bottom = el("div"); bottom.innerHTML = draw(alt);
+      const topLabel = el("div", "diff-label", "元の絵");
+      const status = el("div", "diff-label");
+      let found = new Set(), miss = 0;
+      const refresh = () => { status.textContent = `下の絵をタップ ／ のこり ${D - found.size} 個 ／ ミス ${miss}/${MAX_MISS}`; };
+      refresh();
+      const svg = bottom.querySelector("svg"), marks = svg.querySelector(".marks");
+      const mark = (i, color, keep) => {
+        const x = (i % COLS) * 80 + 40, y = Math.floor(i / COLS) * 80 + 40;
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        ring.setAttribute("cx", x); ring.setAttribute("cy", y); ring.setAttribute("r", 36);
+        ring.setAttribute("fill", "none"); ring.setAttribute("stroke", color); ring.setAttribute("stroke-width", 5);
+        marks.appendChild(ring);
+        if (!keep) setTimeout(() => ring.remove(), 500);
+      };
+      svg.querySelectorAll(".cell").forEach(g => {
+        g.addEventListener("click", () => {
+          if (api.locked()) return;
+          const i = Number(g.dataset.i);
+          if (found.has(i)) return;
+          if (diffIdx.has(i)) {
+            found.add(i); mark(i, "#1fa855", true); refresh();
+            if (found.size >= D) api.win();
+          } else {
+            miss++; mark(i, "#d9534f", false); refresh();
+            buzz(60);
+            if (miss >= MAX_MISS) api.lose("ミスが3回になりました。新しい絵にします");
+          }
+        });
+      });
+      body.append(topLabel, top, el("div", "diff-label", "↓ 違うところをタップ"), bottom, status);
+    }
+  }
+};
+
+function enabledGames() {
+  const on = Object.keys(GAMES).filter(k => settings.games[k]);
+  return on.length ? on : ["tap"];
+}
+function startRound() {
+  curRound = { locked: false };
+  const g = GAMES[currentGameKey];
+  gameMsg.textContent = ""; gameMsg.className = "game-msg";
+  gameKind.textContent = g.name;
+  gameHelp.innerHTML = g.help + " 「強制停止」を押すと、ゲームなしでアラームを止められます。";
+  gameBody.innerHTML = "";
+  g.start(gameBody, gameLevel(), makeApi(curRound));
+}
+function openGame() {
+  const on = enabledGames();
+  const pool = on.length > 1 ? on.filter(k => k !== lastGameKey) : on;   // 同じゲームが続けて出にくいように
+  currentGameKey = pickOne(pool); lastGameKey = currentGameKey;
+  startRound();
+  gameOverlay.hidden = false;
+}
+function closeGame() { curRound = null; gameOverlay.hidden = true; }
+/* ---------- スライムの成長段階とイラスト ---------- */
+const STAGES = [
+  { min: 0,   name: "ねむねむスライム",           desc: "すやすや眠っています。アラームを止めて起こしてあげよう。" },
+  { min: 5,   name: "おきたてスライム",           desc: "目が覚めました！元気いっぱいです。" },
+  { min: 10,  name: "マッスルスライム",           desc: "手が生えて、マッスルポーズ！力こぶが自慢です。" },
+  { min: 30,  name: "ゴーレム擬態スライム",       desc: "ゴーレムに擬態！…でも、ちょっとだけ中身が見えています。" },
+  { min: 50,  name: "でんしゃ擬態スライム",       desc: "電車に擬態！窓が目になっています。" },
+  { min: 100, name: "ドラゴン擬態スライム",       desc: "ドラゴンに擬態！翼と角が立派です。" },
+  { min: 500, name: "火吹きドラゴン擬態スライム", desc: "真っ赤なドラゴンに擬態して、火を吹いています！最終進化です。" }
+];
+function stageIndex(clears) {
+  let idx = 0;
+  STAGES.forEach((st, i) => { if (clears >= st.min) idx = i; });
+  return idx;
+}
+let slimeUid = 0;
+function slimeSvg(stage) {
+  const id = "sg" + (++slimeUid);
+  const OUT = "#3b9fdc", DARK = "#1f3a5f";
+  const grad = (c1, c2) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`;
+  const shadow = `<ellipse cx="60" cy="106" rx="36" ry="5" fill="rgba(40,90,140,.18)"/>`;
+  const blob = `<path d="M16 98 Q10 62 38 46 Q60 34 82 46 Q110 62 104 98 Q60 108 16 98Z" fill="url(#${id})" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const shine = `<ellipse cx="42" cy="56" rx="9" ry="5" transform="rotate(-25 42 56)" fill="#fff" opacity=".65"/><circle cx="31" cy="67" r="2.6" fill="#fff" opacity=".6"/>`;
+  const cheeks = `<ellipse cx="34" cy="82" rx="6" ry="4" fill="#ff9db0" opacity=".55"/><ellipse cx="86" cy="82" rx="6" ry="4" fill="#ff9db0" opacity=".55"/>`;
+  const eyes = (y, r) => `<circle cx="45" cy="${y}" r="${r}" fill="${DARK}"/><circle cx="75" cy="${y}" r="${r}" fill="${DARK}"/><circle cx="${45 - r * .3}" cy="${y - r * .35}" r="${r * .36}" fill="#fff"/><circle cx="${75 - r * .3}" cy="${y - r * .35}" r="${r * .36}" fill="#fff"/>`;
+  const sparkle = (x, y, k) => `<path d="M${x} ${y - 7 * k} L${x + 2 * k} ${y - 2 * k} L${x + 7 * k} ${y} L${x + 2 * k} ${y + 2 * k} L${x} ${y + 7 * k} L${x - 2 * k} ${y + 2 * k} L${x - 7 * k} ${y} L${x - 2 * k} ${y - 2 * k}Z" fill="#ffe27a" stroke="#f0b92b" stroke-width="1"/>`;
+  let inner = "";
+
+  if (stage === 0) {            // 寝ているスライム
+    inner = grad("#c9efff", "#5ec1f4") + shadow + blob + shine + cheeks +
+      `<path d="M38 74 Q45 81 52 74" fill="none" stroke="${DARK}" stroke-width="3.2" stroke-linecap="round"/>
+       <path d="M68 74 Q75 81 82 74" fill="none" stroke="${DARK}" stroke-width="3.2" stroke-linecap="round"/>
+       <path d="M56 86 Q60 89 64 86" fill="none" stroke="${DARK}" stroke-width="2.6" stroke-linecap="round"/>
+       <circle cx="88" cy="70" r="4" fill="#e9f8ff" stroke="${OUT}" stroke-width="1.4"/>
+       <text x="86" y="40" font-size="17" font-weight="800" fill="#4a90c8" font-family="sans-serif">Z</text>
+       <text x="99" y="26" font-size="12" font-weight="800" fill="#7ab4e0" font-family="sans-serif">z</text>`;
+  } else if (stage === 1) {     // 起きてるスライム
+    inner = grad("#c9efff", "#5ec1f4") + shadow + blob + shine + cheeks + eyes(74, 6.5) +
+      `<path d="M52 85 Q60 94 68 85" fill="none" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>` +
+      sparkle(98, 42, 1) + sparkle(20, 38, .7);
+  } else if (stage === 2) {     // マッスルポーズ
+    const arm = (d, fx) => `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="15" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8fd6fb" stroke-width="10.5" stroke-linecap="round"/><circle cx="${fx}" cy="48" r="9" fill="#8fd6fb" stroke="${OUT}" stroke-width="2.5"/>`;
+    inner = grad("#c9efff", "#5ec1f4") + shadow +
+      arm("M26 82 Q4 84 8 58", 8) + arm("M94 82 Q116 84 112 58", 112) +
+      `<circle cx="13" cy="76" r="6.5" fill="#8fd6fb" stroke="${OUT}" stroke-width="2"/><circle cx="107" cy="76" r="6.5" fill="#8fd6fb" stroke="${OUT}" stroke-width="2"/>` +
+      blob + shine + cheeks + eyes(74, 6.5) +
+      `<path d="M49 84 Q60 97 71 84Z" fill="#fff" stroke="${DARK}" stroke-width="2.6" stroke-linejoin="round"/>` +
+      sparkle(24, 28, .8) + sparkle(98, 26, .8);
+  } else if (stage === 3) {     // ゴーレムに擬態
+    const st = "#a8b0ba", sd = "#7d8791", sl = "#c9cfd6";
+    inner = grad("#c9efff", "#5ec1f4") + shadow +
+      `<path d="M42 100 q-1 9 4 9 q5 0 3 -9Z" fill="#6cc6f5"/><path d="M78 100 q-1 7 3 7 q4 0 3 -7Z" fill="#6cc6f5"/>
+       <rect x="30" y="88" width="24" height="15" rx="5" fill="${st}" stroke="${sd}" stroke-width="2.5"/><rect x="66" y="88" width="24" height="15" rx="5" fill="${st}" stroke="${sd}" stroke-width="2.5"/>
+       <rect x="6" y="54" width="22" height="30" rx="9" fill="${st}" stroke="${sd}" stroke-width="2.5"/><rect x="92" y="54" width="22" height="30" rx="9" fill="${st}" stroke="${sd}" stroke-width="2.5"/>
+       <rect x="3" y="80" width="28" height="18" rx="7" fill="${sl}" stroke="${sd}" stroke-width="2.5"/><rect x="89" y="80" width="28" height="18" rx="7" fill="${sl}" stroke="${sd}" stroke-width="2.5"/>
+       <rect x="26" y="52" width="68" height="44" rx="11" fill="${st}" stroke="${sd}" stroke-width="2.5"/>
+       <path d="M34 60 L46 56 M84 90 L72 86 M74 56 L88 62" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>
+       <ellipse cx="60" cy="76" rx="14" ry="12" fill="url(#${id})" stroke="${OUT}" stroke-width="2.2"/><ellipse cx="55" cy="72" rx="4" ry="2.6" fill="#fff" opacity=".7"/>
+       <rect x="38" y="22" width="44" height="36" rx="10" fill="${st}" stroke="${sd}" stroke-width="2.5"/>
+       <path d="M60 22 L56 30 L61 36" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>
+       <path d="M47 25 Q60 -2 73 25 Q60 29 47 25Z" fill="#6cc6f5" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="56" cy="14" rx="3" ry="1.8" fill="#fff" opacity=".7"/>
+       <circle cx="49" cy="40" r="5.4" fill="${DARK}"/><circle cx="71" cy="40" r="5.4" fill="${DARK}"/><circle cx="47.4" cy="38" r="1.9" fill="#fff"/><circle cx="69.4" cy="38" r="1.9" fill="#fff"/>
+       <path d="M52 51 H68" stroke="${sd}" stroke-width="3" stroke-linecap="round"/>`;
+  } else if (stage === 4) {     // 電車に擬態（正面）
+    inner = grad("#d3f1ff", "#5ec1f4") +
+      `<path d="M34 106 L26 118 M86 106 L94 118" stroke="#8aa3bd" stroke-width="3" stroke-linecap="round"/>
+       <path d="M31 111 H89 M28 115 H92" stroke="#b6c7d9" stroke-width="2.4" stroke-linecap="round"/>
+       <path d="M44 102 q-2 10 4 10 q6 0 3 -10Z" fill="#6cc6f5" stroke="${OUT}" stroke-width="1.5"/><path d="M72 102 q-1 7 3 7 q4 0 3 -7Z" fill="#6cc6f5" stroke="${OUT}" stroke-width="1.5"/>
+       <path d="M50 26 L60 13 L70 26 M54 13 H66" fill="none" stroke="#4d6a88" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+       <rect x="14" y="26" width="92" height="78" rx="26" fill="url(#${id})" stroke="${OUT}" stroke-width="2.5"/>
+       <ellipse cx="34" cy="34" rx="13" ry="4.5" transform="rotate(-12 34 34)" fill="#fff" opacity=".5"/>
+       <rect x="23" y="35" width="74" height="40" rx="14" fill="#f2fbff" stroke="${OUT}" stroke-width="2.2"/>
+       <ellipse cx="34" cy="64" rx="6" ry="4" fill="#ff9db0" opacity=".55"/><ellipse cx="86" cy="64" rx="6" ry="4" fill="#ff9db0" opacity=".55"/>` +
+      eyes(52, 6.5) +
+      `<path d="M53 63 Q60 70 67 63" fill="none" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>
+       <circle cx="33" cy="87" r="7" fill="#ffe27a" stroke="#f0b92b" stroke-width="2"/><circle cx="87" cy="87" r="7" fill="#ffe27a" stroke="#f0b92b" stroke-width="2"/>
+       <circle cx="31" cy="85" r="2" fill="#fff" opacity=".8"/><circle cx="85" cy="85" r="2" fill="#fff" opacity=".8"/>
+       <rect x="47" y="81" width="26" height="13" rx="4" fill="#fff" stroke="${OUT}" stroke-width="2"/><path d="M52 87.5 H68" stroke="#9bb7d3" stroke-width="2.4" stroke-linecap="round"/>
+       <rect x="20" y="97" width="80" height="9" rx="4.5" fill="#4d6a88" stroke="#2f4560" stroke-width="2"/>`;
+  } else {                      // ドラゴン(5) / 火吹き赤ドラゴン(6)：かっこいい立ち姿（目だけ基本のスライムの目）
+    const fire = stage === 6;
+    const body1 = fire ? "#ff9f8a" : "#a6defc", body2 = fire ? "#a81c1c" : "#1d62c0";
+    const line = fire ? "#6e0f0f" : "#164a9a";
+    const wing = fire ? "#d93a22" : "#5b6fe0", wingL = fire ? "#6e0f0f" : "#2c3a9e";
+    const belly = fire ? "#ffd2a0" : "#d6f0ff", horn = fire ? "#f6e3b4" : "#f4ecd0", gem = fire ? "#ffd54a" : "#7ff0ff";
+    const dg = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="108"><stop offset="0" stop-color="${body1}"/><stop offset="1" stop-color="${body2}"/></linearGradient></defs>`;
+    const wingShape = `<path d="M38 60 L16 32 L2 8 Q9 28 0 40 Q10 44 8 62 Q18 62 24 74 Q32 72 40 84Z" fill="${wing}" stroke="${wingL}" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 32 L2 8 M16 32 L0 40 M16 32 L8 62 M16 32 L24 74" fill="none" stroke="${wingL}" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+    const arm = d => `<path d="${d}" fill="none" stroke="${line}" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="url(#${id})" stroke-width="12.5" stroke-linecap="round"/>`;
+    inner = dg + shadow +
+      wingShape + `<g transform="translate(120 0) scale(-1 1)">${wingShape}</g>` +
+      `<path d="M46 98 Q14 112 6 92" fill="none" stroke="${line}" stroke-width="12" stroke-linecap="round"/>
+       <path d="M46 98 Q14 112 6 92" fill="none" stroke="url(#${id})" stroke-width="8" stroke-linecap="round"/>
+       <path d="M6 70 L14 86 L6 94 L-2 86Z" fill="${fire ? "#6cc6f5" : horn}" stroke="${fire ? OUT : line}" stroke-width="2" stroke-linejoin="round"/>
+       <path d="M12 70 L24 74 L22 84Z M9 88 L22 88 L24 98Z M108 70 L96 74 L98 84Z M111 88 L98 88 L96 98Z" fill="${horn}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>
+       <path d="M38 64 L24 68 L19 82 L25 98 L38 105 H82 L95 98 L101 82 L96 68 L82 64Z" fill="url(#${id})" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>
+       <path d="M40 72 Q51 84 60 76 Q69 84 80 72" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round" opacity=".4"/>
+       <path d="M25 80 l4 3 l4 -3 M25 88 l4 3 l4 -3 M27 96 l4 3 l4 -3 M95 80 l-4 3 l-4 -3 M95 88 l-4 3 l-4 -3 M93 96 l-4 3 l-4 -3" fill="none" stroke="${line}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+       <rect x="47" y="85" width="12.5" height="7" rx="3" fill="${belly}"/><rect x="60.5" y="85" width="12.5" height="7" rx="3" fill="${belly}"/>
+       <rect x="48" y="93" width="11.5" height="6.5" rx="3" fill="${belly}"/><rect x="61.5" y="93" width="11.5" height="6.5" rx="3" fill="${belly}"/>
+       <path d="M60 69 L66 76 L60 84 L54 76Z" fill="${gem}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/><path d="M58 74 L60 71.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+       <path d="M40 65 L16 57 L21 68 L11 72 L25 80 L38 77Z M80 65 L104 57 L99 68 L109 72 L95 80 L82 77Z" fill="url(#${id})" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>
+       <path d="M16 57 L11 46 L24 55Z M104 57 L109 46 L96 55Z" fill="${horn}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>` +
+      arm("M30 76 Q13 82 18 95") + arm("M90 76 Q107 82 102 95") +
+      `<path d="M8 86 L16 83 L14 92Z M112 86 L104 83 L106 92Z" fill="${horn}" stroke="${line}" stroke-width="1.8" stroke-linejoin="round"/>
+       <circle cx="19" cy="97" r="7.5" fill="url(#${id})" stroke="${line}" stroke-width="2.2"/><circle cx="101" cy="97" r="7.5" fill="url(#${id})" stroke="${line}" stroke-width="2.2"/>
+       <path d="M13 103 V108 M19 104 V109 M25 103 V108 M95 103 V108 M101 104 V109 M107 103 V108" stroke="${horn}" stroke-width="2.6" stroke-linecap="round"/>
+       <ellipse cx="46" cy="106" rx="14" ry="6.5" fill="url(#${id})" stroke="${line}" stroke-width="2.3"/><ellipse cx="74" cy="106" rx="14" ry="6.5" fill="url(#${id})" stroke="${line}" stroke-width="2.3"/>
+       <path d="M38 109 V113 M46 110 V114 M54 109 V113 M66 109 V113 M74 110 V114 M82 109 V113" stroke="${horn}" stroke-width="2.4" stroke-linecap="round"/>
+       <path d="M42 32 Q30 18 20 3 Q42 8 52 26Z M78 32 Q90 18 100 3 Q78 8 68 26Z M54 24 L60 4 L66 24Z" fill="${horn}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>
+       <path d="M60 68 Q42 66 34 50 L28 52 L33 42 L34 30 Q46 20 60 22 Q74 20 86 30 L87 42 L92 52 L86 50 Q78 66 60 68Z" fill="url(#${id})" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/>
+       <ellipse cx="46" cy="30" rx="9" ry="4" transform="rotate(-18 46 30)" fill="#fff" opacity=".6"/>
+       <path d="M34 33 L55 37 L55 32 L35 27Z M86 33 L65 37 L65 32 L85 27Z" fill="${line}" opacity=".85" stroke-linejoin="round"/>` +
+      eyes(42, 6.5) +
+      `<path d="M49 54 Q60 49 71 54 L67 66 Q60 70 53 66Z" fill="url(#${id})" stroke="${line}" stroke-width="2.2" stroke-linejoin="round"/>
+       <circle cx="56" cy="55" r="1.5" fill="${line}"/><circle cx="64" cy="55" r="1.5" fill="${line}"/>` +
+      (fire
+        ? `<ellipse cx="60" cy="62" rx="6.5" ry="4.2" fill="#5a0d0d" stroke="${line}" stroke-width="1.8"/>
+           <path d="M66 61 Q80 42 98 50 Q96 57 112 58 Q102 66 116 76 Q98 79 92 74 Q80 81 66 67Z" fill="#ff8a1f" stroke="#e5560f" stroke-width="1.8" stroke-linejoin="round"/>
+           <path d="M70 61 Q82 52 93 56 Q91 60 101 61 Q93 67 99 71 Q87 72 83 70 Q75 72 70 66Z" fill="#ffd54a"/>
+           <circle cx="108" cy="46" r="2.4" fill="#ffb347"/><circle cx="115" cy="52" r="1.7" fill="#ffd54a"/><circle cx="102" cy="38" r="1.6" fill="#ffd54a"/>`
+        : `<path d="M54 62 Q60 66 66 62" fill="none" stroke="${DARK}" stroke-width="2.4" stroke-linecap="round"/><path d="M55 63 L56.5 68 L58 64 M62 64 L63.5 68 L65 63" fill="#fff" stroke="${DARK}" stroke-width="1.1" stroke-linejoin="round"/>`);
+  }
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${STAGES[stage].name}">${inner}</svg>`;
+}
+
 /* ---------- クリア回数とランキング（友達とはコードを交換して比べる） ---------- */
 const STATS_KEY = "nezame.stats.v1", FRIENDS_KEY = "nezame.friends.v1", CODE_PREFIX = "NZM1:";
 function loadJson(k, d) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
@@ -1574,7 +2316,11 @@ let friends = (Array.isArray(loadJson(FRIENDS_KEY, [])) ? loadJson(FRIENDS_KEY, 
 function saveStats() { saveJson(STATS_KEY, stats); }
 function saveFriends() { saveJson(FRIENDS_KEY, friends); }
 saveStats();
-function recordClear() { stats.clears += 1; stats.t = Date.now(); saveStats(); }
+function recordClear() {
+  const before = stageIndex(stats.clears);
+  stats.clears += 1; stats.t = Date.now(); saveStats();
+  return stageIndex(stats.clears) > before;   // 進化したら true
+}
 
 function makeCode() {
   const o = { v: 1, id: stats.id, n: stats.name || "名無し", c: stats.clears, t: stats.t };
@@ -1597,19 +2343,49 @@ function fmtDate(t) {
 const rankOverlay = $("rankOverlay"), rankList = $("rankList"), rankMsg = $("rankMsg"), myNameInput = $("myName");
 function setRankMsg(text, bad) { rankMsg.textContent = text; rankMsg.className = "rank-msg" + (bad ? " bad" : ""); }
 function renderRanking() {
+  const me = stageIndex(stats.clears), cur = STAGES[me], next = STAGES[me + 1];
   $("myClears").textContent = stats.clears;
   $("myCode").value = makeCode();
+  $("slimeHero").innerHTML = slimeSvg(me);
+  $("slimeStage").textContent = cur.name;
+  if (next) {
+    const pct = Math.round((stats.clears - cur.min) / (next.min - cur.min) * 100);
+    $("evoFill").style.width = pct + "%";
+    $("evoText").textContent = `あと${next.min - stats.clears}回で「？？？」に進化！`;
+  } else {
+    $("evoFill").style.width = "100%";
+    $("evoText").textContent = "最終進化です！おめでとう！";
+  }
+
+  // 図鑑
+  const dex = $("slimeDex"); dex.innerHTML = "";
+  STAGES.forEach((st, i) => {
+    const el = document.createElement("div");
+    el.className = "dex-item" + (i > me ? " locked" : "") + (i === me ? " now" : "");
+    el.innerHTML = '<div class="ic"></div><div class="nm"></div><div class="need"></div>';
+    el.querySelector(".ic").innerHTML = slimeSvg(i);
+    el.querySelector(".nm").textContent = i > me ? "？？？" : st.name;
+    el.querySelector(".need").textContent = st.min === 0 ? "はじまり" : `${st.min}回`;
+    el.title = i > me ? "？？？" : st.desc;
+    dex.appendChild(el);
+  });
+
+  // ランキング（成長度＝クリア回数の順）
   const rows = [{ ...stats, name: stats.name || "あなた", me: true }, ...friends.map(f => ({ ...f, me: false }))];
   rows.sort((a, b) => b.clears - a.clears || (a.t || Infinity) - (b.t || Infinity));
   rankList.innerHTML = "";
-  rows.forEach((r, i) => {
+  rows.forEach(r => {
     const rank = rows.findIndex(x => x.clears === r.clears) + 1;   // 同じ回数は同順位
+    const sIdx = stageIndex(r.clears);
     const li = document.createElement("li");
     li.className = "rank-row" + (r.me ? " me" : "");
-    li.innerHTML = '<div class="rank-no"></div><div class="rank-name"><span></span><small></small></div><div class="rank-score"><span></span><small>回</small></div>';
+    li.innerHTML = '<div class="rank-no"></div><div class="rank-slime"></div><div class="rank-name"><span></span><small></small></div><div class="rank-score"><span></span><small>回</small></div>';
     li.querySelector(".rank-no").textContent = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank;
+    const unknown = sIdx > me;   // まだ見ていない進化は、友達のものでもシルエットにしてお楽しみにする
+    li.querySelector(".rank-slime").innerHTML = slimeSvg(sIdx);
+    if (unknown) li.querySelector(".rank-slime").classList.add("silhouette");
     li.querySelector(".rank-name span").textContent = r.name + (r.me ? "（自分）" : "");
-    li.querySelector(".rank-name small").textContent = r.me ? "" : (r.t ? fmtDate(r.t) + " 時点" : "記録なし");
+    li.querySelector(".rank-name small").textContent = (unknown ? "？？？" : STAGES[sIdx].name) + (!r.me && r.t ? "\n" + fmtDate(r.t) + " 時点" : "");
     li.querySelector(".rank-score span").textContent = r.clears;
     if (!r.me) {
       const del = document.createElement("button");
@@ -1622,6 +2398,14 @@ function renderRanking() {
     rankList.appendChild(li);
   });
 }
+// 進化のお祝い
+function showEvolve(stage) {
+  $("evoSlime").innerHTML = slimeSvg(stage);
+  $("evoName").textContent = STAGES[stage].name;
+  $("evoDesc").textContent = STAGES[stage].desc;
+  $("evoOverlay").hidden = false;
+}
+$("evoOk").addEventListener("click", () => { $("evoOverlay").hidden = true; });
 $("rankButton").addEventListener("click", () => { myNameInput.value = stats.name; setRankMsg(""); renderRanking(); rankOverlay.hidden = false; });
 $("rankClose").addEventListener("click", () => { rankOverlay.hidden = true; });
 rankOverlay.addEventListener("click", e => { if (e.target === rankOverlay) rankOverlay.hidden = true; });
@@ -1663,7 +2447,8 @@ function sanitizeRoute(o) {
   if (typeof o.bn !== "string" || !o.bn || typeof o.dn !== "string" || !o.dn || typeof o.line !== "string" || !o.line) return null;
   return {
     id: typeof o.id === "string" && o.id ? o.id.slice(0, 30) : "r" + Math.random().toString(36).slice(2, 10),
-    bid: o.bid, did: o.did, bn: o.bn.slice(0, 30), dn: o.dn.slice(0, 30), line: o.line.slice(0, 40),
+    bid: o.bid, did: o.did, bn: o.bn.slice(0, 30), dn: o.dn.slice(0, 30), line: o.line.slice(0, 120),
+    via: Array.isArray(o.via) ? o.via.filter(okId).slice(0, 2) : [],
     used: Number.isFinite(o.used) ? o.used : 0
   };
 }
@@ -1682,7 +2467,7 @@ function resolveStation(id, name) {
 function saveCurrentRoute() {
   const r = currentRoute();
   if (!r || !boarding || !dest) return;
-  if (savedRoutes.some(x => x.bid === boarding.id && x.did === dest.id && x.line === r.line.name)) {
+  if (savedRoutes.some(x => x.bid === boarding.id && x.did === dest.id && x.line === r.name && (x.via || []).join() === viaStations.join())) {
     setRoutesMsg("このルートはすでに保存されています。", true); return;
   }
   if (savedRoutes.length >= MAX_ROUTES) {
@@ -1690,7 +2475,7 @@ function saveCurrentRoute() {
   }
   savedRoutes.unshift({
     id: "r" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
-    bid: boarding.id, did: dest.id, bn: boarding.n, dn: dest.n, line: r.line.name, used: Date.now()
+    bid: boarding.id, did: dest.id, bn: boarding.n, dn: dest.n, line: r.name, via: [...viaStations], used: Date.now()
   });
   saveRoutes(); renderRoutes();
   setRoutesMsg(`「${boarding.n} → ${dest.n}」を保存しました。`);
@@ -1700,17 +2485,18 @@ function loadRoute(r, start) {
   const b = resolveStation(r.bid, r.bn), d = resolveStation(r.did, r.dn);
   if (!b || !d) { setRoutesMsg("保存した駅がデータに見つかりませんでした。", true); return; }
   confirmBoarding(b); confirmDestination(d);
-  const idx = routeOptions.findIndex(o => o.line.name === r.line);
+  if (r.via && r.via.length) { viaStations = [...r.via]; refreshRoute(); }
+  const idx = routeOptions.findIndex(o => o.name === r.line);
   if (idx < 0) { setRoutesMsg("保存した路線がデータに見つかりませんでした。駅を選び直してください。", true); return; }
   stopAlarmSound(); alarmNeedsDismissal = false; alarmStopped = false;
-  routeSel = idx; currentIndex = 0;
+  routeSel = idx; currentIndex = 0; alarmCycle = 0; resetAlarmFlags();
   renderRoutePanel(); update();
   r.used = Date.now();
   savedRoutes.sort((x, y) => y.used - x.used);
   saveRoutes(); renderRoutes();
   setRoutesMsg(start ? "" : `「${r.bn} → ${r.dn}」を読み込みました。`);
   if (start) {
-    startGpsTracking();
+    requestStartTracking();
     $("progressCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
@@ -1740,6 +2526,66 @@ function renderRoutes() {
 }
 renderRoutes();
 
+/* ---------- バックアップ（書き出し／復元） ---------- */
+const BACKUP_PREFIX = "NZB1:";
+const backupBox = $("backupCode"), backupMsg = $("backupMsg"), backupLoadBtn = $("backupLoad");
+function setBackupMsg(text, bad) { backupMsg.textContent = text; backupMsg.className = "rank-msg" + (bad ? " bad" : ""); }
+function makeBackupCode() {
+  const data = {
+    v: 1, at: Date.now(),
+    stats: { id: stats.id, name: stats.name, clears: stats.clears, t: stats.t },
+    friends, routes: savedRoutes, settings
+  };
+  return BACKUP_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function parseBackupCode(text) {
+  const t = String(text).replace(/\s+/g, "");
+  if (!t.startsWith(BACKUP_PREFIX)) return null;
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(BACKUP_PREFIX.length)))));
+    const st = sanitizeEntry(o && o.stats);
+    if (!st) return null;
+    const fr = (Array.isArray(o.friends) ? o.friends : []).map(sanitizeEntry).filter(f => f && f.id !== st.id).slice(0, 200);
+    const rt = (Array.isArray(o.routes) ? o.routes : []).map(sanitizeRoute).filter(Boolean).slice(0, MAX_ROUTES);
+    return { stats: st, friends: fr, routes: rt, settings: o.settings, at: Number.isFinite(o.at) ? o.at : 0 };
+  } catch (e) { return null; }
+}
+$("backupMake").addEventListener("click", () => {
+  backupBox.value = makeBackupCode(); backupBox.focus(); backupBox.select();
+  setBackupMsg(`バックアップコードを作りました（スライム ${stats.clears}回、友達 ${friends.length}人、保存ルート ${savedRoutes.length}件）。「コピー」で保存してください。`);
+});
+$("backupCopy").addEventListener("click", async () => {
+  if (!backupBox.value.trim().startsWith(BACKUP_PREFIX)) backupBox.value = makeBackupCode();
+  try { await navigator.clipboard.writeText(backupBox.value); setBackupMsg("コピーしました。メモやメッセージアプリなど、消えない場所に貼り付けて保存してください。"); }
+  catch (e) {
+    backupBox.focus(); backupBox.select();
+    try { document.execCommand("copy"); setBackupMsg("コピーしました。メモやメッセージアプリなど、消えない場所に貼り付けて保存してください。"); }
+    catch (e2) { setBackupMsg("自動コピーできませんでした。コードを長押しして、手動でコピーしてください。", true); }
+  }
+});
+let restoreArmed = false, restoreTimer = null;
+function disarmRestore() { restoreArmed = false; backupLoadBtn.textContent = "このコードから復元する"; clearTimeout(restoreTimer); }
+backupLoadBtn.addEventListener("click", () => {
+  const data = parseBackupCode(backupBox.value);
+  if (!data) { disarmRestore(); setBackupMsg("コードを読み取れませんでした。「NZB1:」で始まるバックアップコードを、全部貼り付けてください。", true); return; }
+  if (!restoreArmed) {   // 上書きなので、もう一度押して確認する
+    restoreArmed = true;
+    backupLoadBtn.textContent = "本当に復元する（いまの記録は上書きされます）";
+    setBackupMsg(`このコードの内容：スライム ${data.stats.clears}回（いまは ${stats.clears}回）、友達 ${data.friends.length}人、保存ルート ${data.routes.length}件。復元すると、いまのデータは置き換わります。よければ、もう一度ボタンを押してください。`);
+    restoreTimer = setTimeout(disarmRestore, 10000);
+    return;
+  }
+  disarmRestore();
+  Object.assign(stats, data.stats);
+  friends = data.friends; savedRoutes = data.routes;
+  applySettings(data.settings);
+  saveStats(); saveFriends(); saveRoutes(); saveSettings();
+  syncSettingsUi(); renderRoutes(); renderRanking();
+  myNameInput.value = stats.name;
+  setBackupMsg(`復元しました。スライム ${stats.clears}回、友達 ${friends.length}人、保存ルート ${savedRoutes.length}件。`);
+});
+backupBox.addEventListener("input", disarmRestore);
+
 $("gameCancel").addEventListener("click", () => { closeGame(); doStopAlarm(); });
 
 stopAlarmButton.addEventListener("click", () => {
@@ -1761,20 +2607,21 @@ const originalUpdate = update;
 update = function() {
   originalUpdate();
   const urgent = app.classList.contains("urgent");
+  const fin = targetIsFinal();
   if (urgent) {
-    $("alarmTitle").textContent = "目的地に着きました！降りてください！";
+    $("alarmTitle").textContent = fin ? "目的地に着きました！降りてください！" : "乗換駅に着きました！降りてください！";
     $("alarmSub").textContent = "アラームが止まっていません。電車が赤く光っています";
   } else {
-    $("alarmTitle").textContent = "まもなく目的地です！";
+    $("alarmTitle").textContent = fin ? "まもなく目的地です！" : "まもなく乗換駅です！";
     $("alarmSub").textContent = "電車が青く光って拡大・縮小を繰り返しています";
   }
   if (alarmSoundTimer && urgent !== alarmSoundUrgent) {
     stopAlarmSound();
     startAlarmSound(urgent);
-    if (urgent && navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 120, 60, 300]);
+    if (urgent) buzz([120, 60, 120, 60, 120, 60, 300]);
   }
   if (gpsWatchId === null && !alarmStopped &&
-      isAlarmZone(getStations().length - 1 - currentIndex)) {
+      isAlarmZone(targetRemaining())) {
     // 手動デモ時も、開始ボタンでAudioContextが有効になった後なら鳴らす。
     ensureAudio();
     if (!alarmHasTriggered) {
